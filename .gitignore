@@ -1,0 +1,31 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+build/
+dist/
+
+# Node / Frontend
+node_modules/
+.vite/
+projects/*/frontend/dist/
+
+# Local runtime data and SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+projects/01-invoice-processor/data/
+
+# OS files
+.DS_Store
+Thumbs.db
