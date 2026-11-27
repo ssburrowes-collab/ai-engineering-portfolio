@@ -5,6 +5,7 @@ description = "AI Engineering Portfolio monorepo"
 requires-python = ">=3.12"
 dependencies = [
     "eval-harness",
+    "invoice-processor",
 ]
 
 [tool.uv.workspace]
@@ -15,6 +16,7 @@ members = [
 
 [tool.uv.sources]
 eval-harness = { workspace = true }
+invoice-processor = { workspace = true }
 
 [dependency-groups]
 dev = [
