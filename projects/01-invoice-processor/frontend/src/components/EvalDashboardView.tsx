@@ -321,17 +321,17 @@ export function EvalDashboardView({
                     <tr key={d.case_id}>
                       <td className="mono">{d.case_id}</td>
                       <td className="mono">
-                        {d.baseline_score !== null
+                        {typeof d.baseline_score === "number"
                           ? `${(d.baseline_score * 100).toFixed(1)}%`
                           : "n/a"}
                       </td>
                       <td className="mono">
-                        {d.candidate_score !== null
+                        {typeof d.candidate_score === "number"
                           ? `${(d.candidate_score * 100).toFixed(1)}%`
                           : "n/a"}
                       </td>
                       <td className="mono">
-                        {d.delta !== null
+                        {typeof d.delta === "number"
                           ? `${d.delta >= 0 ? "+" : ""}${(d.delta * 100).toFixed(1)}%`
                           : "n/a"}
                       </td>

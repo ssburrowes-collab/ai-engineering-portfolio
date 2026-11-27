@@ -154,9 +154,9 @@ export function UploadView({
             <div className="kpi-card">
               <div className="kpi-label">Tax / Tax Rate</div>
               <div className="kpi-value mono" style={{ fontSize: 16 }}>
-                {result.current_data.tax !== null
+                {typeof result.current_data.tax === "number"
                   ? `${result.current_data.currency || ""} ${result.current_data.tax.toFixed(2)}`
-                  : result.current_data.tax_rate !== null
+                  : typeof result.current_data.tax_rate === "number"
                     ? `${result.current_data.tax_rate.toFixed(2)}%`
                     : "None"}
               </div>
@@ -165,7 +165,7 @@ export function UploadView({
               <div className="kpi-label">Total</div>
               <div className="kpi-value mono" style={{ fontSize: 16 }}>
                 {result.current_data.currency || ""}{" "}
-                {result.current_data.total !== null
+                {typeof result.current_data.total === "number"
                   ? result.current_data.total.toFixed(2)
                   : "Missing"}
               </div>
@@ -173,20 +173,20 @@ export function UploadView({
             <div className="kpi-card">
               <div className="kpi-label">Latency</div>
               <div className="kpi-value mono" style={{ fontSize: 16 }}>
-                {result.latency_ms} ms
+                {result.latency_ms ?? 0} ms
               </div>
             </div>
             <div className="kpi-card">
               <div className="kpi-label">Cost</div>
               <div className="kpi-value mono" style={{ fontSize: 16 }}>
-                ${result.cost_usd.toFixed(5)}
+                ${typeof result.cost_usd === "number" ? result.cost_usd.toFixed(5) : "0.00000"}
               </div>
             </div>
           </div>
 
-          {result.issues.length > 0 ? (
+          {(result.issues ?? []).length > 0 ? (
             <div className="stack">
-              {result.issues.map((issue, idx) => (
+              {(result.issues ?? []).map((issue, idx) => (
                 <div
                   key={`${issue.code}-${idx}`}
                   className={`banner ${

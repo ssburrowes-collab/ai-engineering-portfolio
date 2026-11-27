@@ -491,4 +491,35 @@ describe("Invoice Processor App", () => {
       expect(postedBody?.max_cost_usd).toBe(0);
     });
   });
+
+  it("renders upload result cleanly when optional tax_rate is omitted (undefined)", async () => {
+    const legacyPayload = {
+      ...sampleInvoice,
+      current_data: { ...sampleInvoice.current_data, tax: null },
+      extracted_data: { ...sampleInvoice.extracted_data, tax: null },
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/health")) {
+        return jsonResponse({ status: "ok", openrouter_configured: true });
+      }
+      if (url.endsWith("/api/models")) {
+        return jsonResponse(mockModels);
+      }
+      if (url.includes("/api/invoices/upload") && init?.method === "POST") {
+        return jsonResponse(legacyPayload);
+      }
+      return jsonResponse({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+    const fileInput = (await screen.findByLabelText(/Invoice file/i)) as HTMLInputElement;
+    const file = new File(["%PDF-1.4"], "legacy.pdf", { type: "application/pdf" });
+    await userEvent.upload(fileInput, file);
+    await userEvent.click(screen.getByRole("button", { name: /Extract Invoice/i }));
+
+    expect(await screen.findByText("Silverline Maintenance Co.")).toBeInTheDocument();
+    expect(screen.getByText("None")).toBeInTheDocument();
+  });
 });

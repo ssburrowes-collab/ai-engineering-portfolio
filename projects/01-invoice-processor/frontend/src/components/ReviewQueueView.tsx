@@ -334,7 +334,7 @@ export function ReviewQueueView({ initialInvoiceId }: ReviewQueueViewProps) {
                     <td className="mono">{item.filename}</td>
                     <td className="mono">
                       {item.currency || ""}{" "}
-                      {item.total !== null ? item.total.toFixed(2) : "-"}
+                      {typeof item.total === "number" ? item.total.toFixed(2) : "-"}
                     </td>
                     <td className="mono">
                       {item.error_count} err / {item.issue_count} total

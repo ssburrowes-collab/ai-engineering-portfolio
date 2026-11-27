@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BarChart3, CheckSquare, FileText, Upload } from "lucide-react";
 import { fetchHealth, fetchModels } from "./api";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { EvalDashboardView } from "./components/EvalDashboardView";
 import { ReviewQueueView } from "./components/ReviewQueueView";
 import { UploadView } from "./components/UploadView";
@@ -67,24 +68,26 @@ export default function App() {
       </header>
 
       <main className="main-container">
-        {tab === "upload" && (
-          <UploadView
-            models={models}
-            selectedModel={selectedModel}
-            onModelChange={setSelectedModel}
-            onUploaded={(rec) => setReviewTargetId(rec.id)}
-            onOpenInReview={(id) => {
-              setReviewTargetId(id);
-              setTab("review");
-            }}
-          />
-        )}
-        {tab === "review" && (
-          <ReviewQueueView initialInvoiceId={reviewTargetId} />
-        )}
-        {tab === "evals" && (
-          <EvalDashboardView models={models} defaultModel={selectedModel} />
-        )}
+        <ErrorBoundary>
+          {tab === "upload" && (
+            <UploadView
+              models={models}
+              selectedModel={selectedModel}
+              onModelChange={setSelectedModel}
+              onUploaded={(rec) => setReviewTargetId(rec.id)}
+              onOpenInReview={(id) => {
+                setReviewTargetId(id);
+                setTab("review");
+              }}
+            />
+          )}
+          {tab === "review" && (
+            <ReviewQueueView initialInvoiceId={reviewTargetId} />
+          )}
+          {tab === "evals" && (
+            <EvalDashboardView models={models} defaultModel={selectedModel} />
+          )}
+        </ErrorBoundary>
       </main>
     </div>
   );
