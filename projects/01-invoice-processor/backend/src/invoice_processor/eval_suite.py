@@ -37,6 +37,7 @@ _TOP_LEVEL_FIELDS = (
     "currency",
     "subtotal",
     "tax",
+    "tax_rate",
     "total",
 )
 
@@ -59,7 +60,7 @@ def _score_top_level_field(field: str, exp: Any, pred: Any) -> float:
         return 1.0 if _norm_text(exp) == _norm_text(pred) else 0.0
     if field == "currency":
         return 1.0 if _norm_text(exp) == _norm_text(pred) else 0.0
-    if field in ("subtotal", "tax", "total"):
+    if field in ("subtotal", "tax", "tax_rate", "total"):
         if exp is None and pred is None:
             return 1.0
         if exp is None or pred is None:

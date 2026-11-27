@@ -28,6 +28,12 @@ def main(argv: list[str] | None = None) -> int:
     settings = load_settings()
 
     if args.command == "eval":
+        if args.mode == "live" and not settings.openrouter_api_key:
+            print(
+                "OPENROUTER_API_KEY is not configured. Set it in .env before running live evals.",
+                file=sys.stderr,
+            )
+            return 1
         model = args.model or settings.default_model
         report = run_invoice_eval(
             settings,

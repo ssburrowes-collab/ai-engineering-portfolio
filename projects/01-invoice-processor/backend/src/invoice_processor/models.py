@@ -25,6 +25,7 @@ class InvoiceData(BaseModel):
     line_items: list[LineItem] = Field(default_factory=list)
     subtotal: float | None = None
     tax: float | None = None
+    tax_rate: float | None = None
     total: float | None = None
 
 
@@ -38,6 +39,7 @@ class FieldConfidences(BaseModel):
     currency: float = Field(ge=0.0, le=1.0)
     subtotal: float = Field(ge=0.0, le=1.0)
     tax: float = Field(ge=0.0, le=1.0)
+    tax_rate: float = Field(default=1.0, ge=0.0, le=1.0)
     total: float = Field(ge=0.0, le=1.0)
     line_items: float = Field(ge=0.0, le=1.0)
 

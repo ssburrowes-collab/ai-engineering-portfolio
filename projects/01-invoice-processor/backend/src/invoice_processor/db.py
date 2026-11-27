@@ -219,15 +219,24 @@ class InvoiceRepository:
         action: Literal["approved", "rejected", "edited"],
         note: str | None,
     ) -> InvoiceRecord:
-        """Persist human edits/decision and append a ReviewEvent snapshot."""
-        existing = self.get_invoice(invoice_id)
-        if existing is None:
-            raise KeyError(f"Invoice '{invoice_id}' not found.")
-
+        """Persist human edits/decision and append a ReviewEvent snapshot atomically."""
+        self.init_schema()
         now = datetime.now(timezone.utc).isoformat()
         event_id = uuid.uuid4().hex[:12]
 
-        with self._connect() as conn:
+        conn = self._connect()
+        conn.isolation_level = None
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT current_data_json FROM invoices WHERE id = ?",
+                (invoice_id,),
+            ).fetchone()
+            if row is None:
+                conn.execute("ROLLBACK")
+                raise KeyError(f"Invoice '{invoice_id}' not found.")
+
+            before_data_json = row["current_data_json"]
             conn.execute(
                 """
                 UPDATE invoices
@@ -258,11 +267,18 @@ class InvoiceRepository:
                     invoice_id,
                     action,
                     note,
-                    existing.current_data.model_dump_json(),
+                    before_data_json,
                     current_data.model_dump_json(),
                     now,
                 ),
             )
+            conn.execute("COMMIT")
+        except Exception:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            raise
+        finally:
+            conn.close()
 
         updated = self.get_invoice(invoice_id)
         assert updated is not None

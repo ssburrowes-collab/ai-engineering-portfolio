@@ -87,6 +87,7 @@ _STRICT_RESPONSE_FORMAT: dict[str, Any] = {
                         "line_items",
                         "subtotal",
                         "tax",
+                        "tax_rate",
                         "total",
                     ],
                     "properties": {
@@ -116,6 +117,7 @@ _STRICT_RESPONSE_FORMAT: dict[str, Any] = {
                         },
                         "subtotal": {"type": ["number", "null"]},
                         "tax": {"type": ["number", "null"]},
+                        "tax_rate": {"type": ["number", "null"]},
                         "total": {"type": ["number", "null"]},
                     },
                 },
@@ -130,6 +132,7 @@ _STRICT_RESPONSE_FORMAT: dict[str, Any] = {
                         "currency",
                         "subtotal",
                         "tax",
+                        "tax_rate",
                         "total",
                         "line_items",
                     ],
@@ -141,6 +144,7 @@ _STRICT_RESPONSE_FORMAT: dict[str, Any] = {
                         "currency": {"type": "number"},
                         "subtotal": {"type": "number"},
                         "tax": {"type": "number"},
+                        "tax_rate": {"type": "number"},
                         "total": {"type": "number"},
                         "line_items": {"type": "number"},
                     },
@@ -171,9 +175,10 @@ def compute_cost_usd(
 
 def _strip_json_fences(raw_text: str) -> str:
     text = raw_text.strip()
-    fence_match = re.search(r"```(?:json)?\s*(.*?)\s*```", text, flags=re.DOTALL)
-    if fence_match:
-        text = fence_match.group(1).strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:[a-zA-Z0-9_-]+)?\s*\r?\n?", "", text, count=1, flags=re.IGNORECASE)
+        text = re.sub(r"\r?\n?```\s*$", "", text, count=1)
+        text = text.strip()
     if not text.startswith("{"):
         start = text.find("{")
         end = text.rfind("}")
@@ -285,10 +290,7 @@ class OpenRouterExtractor:
         user_content: list[dict[str, Any]] = [
             {
                 "type": "text",
-                "text": (
-                    f"{prompt_text}\n\nFilename: {filename or 'invoice.png'}. "
-                    "Return JSON only."
-                ),
+                "text": f"{prompt_text}\n\nReturn JSON only.",
             }
         ]
         for png in page_png_bytes:

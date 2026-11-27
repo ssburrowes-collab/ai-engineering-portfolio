@@ -177,6 +177,17 @@
         "scan",
         "obscured_field"
       ]
+    },
+    {
+      "case_id": "inv_17_tax_rate_only",
+      "file_path": "files/inv_17_tax_rate_only.pdf",
+      "label_path": "labels/inv_17_tax_rate_only.json",
+      "expected_status": "auto_approved",
+      "tags": [
+        "clean",
+        "pdf",
+        "tax_rate_only"
+      ]
     }
   ]
 }

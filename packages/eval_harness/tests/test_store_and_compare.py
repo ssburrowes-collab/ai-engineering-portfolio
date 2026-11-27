@@ -82,3 +82,13 @@ def test_compare_runs_handles_partial_budget_aborted_candidate() -> None:
     assert by_id["c1"]["delta"] == pytest.approx(0.2)
     assert by_id["c2"]["candidate_score"] is None
     assert by_id["c2"]["delta"] is None
+
+
+def test_store_orders_same_timestamp_runs_by_rowid_desc(tmp_path: Path) -> None:
+    store = EvalStore(tmp_path / "evals.db")
+    store.init_schema()
+    same_ts = "2026-11-26T10:00:00Z"
+    store.save_run(_make_report("run-first", same_ts, [("c1", 0.8)]))
+    store.save_run(_make_report("run-second", same_ts, [("c1", 0.9)]))
+    runs = store.list_runs()
+    assert [r.run_id for r in runs] == ["run-second", "run-first"]

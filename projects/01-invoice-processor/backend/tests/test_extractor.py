@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 from types import SimpleNamespace
+import httpx
+from openai import BadRequestError
 import pytest
 
 from invoice_processor.extractor import (
@@ -130,3 +132,62 @@ def test_mock_extractor_offline_zero_cost() -> None:
     )
     assert res.cost_usd == 0.0
     assert res.data.vendor_name is not None
+
+
+def test_parse_uppercase_fence_and_embedded_backticks() -> None:
+    payload = _sample_payload().replace('"Service"', '"Code ```block``` item"')
+    fenced = f"```JSON\n{payload}\n```"
+    data, _ = parse_extraction_json(fenced)
+    assert data.line_items[0].description == "Code ```block``` item"
+
+
+def test_openrouter_falls_back_from_json_schema_to_json_object(tmp_path: Path) -> None:
+    (tmp_path / "v1.txt").write_text("Extract invoice JSON.", encoding="utf-8")
+    seen_formats: list[dict] = []
+
+    class FallbackCompletions:
+        def create(self, **kwargs):
+            seen_formats.append(kwargs["response_format"])
+            if kwargs["response_format"].get("type") == "json_schema":
+                req = httpx.Request("POST", "https://openrouter.ai/api/v1/chat/completions")
+                raise BadRequestError(
+                    "json_schema is not supported",
+                    response=httpx.Response(400, request=req),
+                    body=None,
+                )
+            return SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content=_sample_payload()))],
+                usage=SimpleNamespace(prompt_tokens=100, completion_tokens=20, cost=0.0002),
+            )
+
+    ext = OpenRouterExtractor(
+        api_key="k",
+        prompts_dir=tmp_path,
+        client=SimpleNamespace(chat=SimpleNamespace(completions=FallbackCompletions())),
+    )
+    result = ext.extract([b"png"], model="google/gemini-2.5-flash")
+    assert result.data.vendor_name == "Acme Corp"
+    assert [f["type"] for f in seen_formats] == ["json_schema", "json_object"]
+
+
+def test_openrouter_prompt_does_not_leak_filename(tmp_path: Path) -> None:
+    (tmp_path / "v1.txt").write_text("Extract invoice JSON.", encoding="utf-8")
+    captured_texts: list[str] = []
+
+    class CaptureCompletions:
+        def create(self, **kwargs):
+            for part in kwargs["messages"][0]["content"]:
+                if part.get("type") == "text":
+                    captured_texts.append(part["text"])
+            return SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content=_sample_payload()))],
+                usage=SimpleNamespace(prompt_tokens=10, completion_tokens=10, cost=0.0001),
+            )
+
+    ext = OpenRouterExtractor(
+        api_key="k",
+        prompts_dir=tmp_path,
+        client=SimpleNamespace(chat=SimpleNamespace(completions=CaptureCompletions())),
+    )
+    ext.extract([b"png"], model="google/gemini-2.5-flash", filename="inv_15_math_mismatch.pdf")
+    assert all("inv_15_math_mismatch" not in t for t in captured_texts)

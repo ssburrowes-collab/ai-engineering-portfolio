@@ -118,3 +118,69 @@ def test_human_edit_promotes_only_changed_field_confidence() -> None:
     updated = apply_human_edit_confidences(extracted, edited, conf)
     assert updated.invoice_number == 1.0
     assert updated.total == 0.70
+
+
+def test_rejects_non_hyphenated_iso_dates() -> None:
+    for bad_date in ("20261101", "2026-W44-1"):
+        inv = _valid_invoice().model_copy(update={"invoice_date": bad_date})
+        issues, status = validate_invoice(inv, _high_conf())
+        assert any(
+            i.code == "INVALID_DATE_FORMAT" and i.field == "invoice_date"
+            for i in issues
+        )
+        assert status == "needs_review"
+
+
+def test_tax_rate_only_invoice_validates_total_math() -> None:
+    zylker = InvoiceData(
+        vendor_name="Zylker Thread & Weave",
+        invoice_number="INV-000002",
+        invoice_date="2023-05-18",
+        due_date="2023-05-18",
+        currency="USD",
+        line_items=[
+            LineItem(description="Pepe Jeans", quantity=1.0, unit_price=24.99, amount=24.99),
+            LineItem(description="Boys Shirt", quantity=1.0, unit_price=16.99, amount=16.99),
+            LineItem(description="Men Shirt", quantity=1.0, unit_price=19.99, amount=19.99),
+        ],
+        subtotal=61.97,
+        tax=None,
+        tax_rate=5.0,
+        total=65.06,
+    )
+    issues, status = validate_invoice(zylker, _high_conf())
+    assert issues == []
+    assert status == "auto_approved"
+
+
+def test_tax_rate_only_mismatch_and_invalid_range() -> None:
+    bad_total = InvoiceData(
+        vendor_name="Zylker Thread & Weave",
+        invoice_number="INV-000002",
+        invoice_date="2023-05-18",
+        due_date="2023-05-18",
+        currency="USD",
+        line_items=[],
+        subtotal=61.97,
+        tax=None,
+        tax_rate=5.0,
+        total=70.00,
+    )
+    issues_tot, status_tot = validate_invoice(bad_total, _high_conf())
+    assert any(i.code == "TOTAL_MATH_MISMATCH" for i in issues_tot)
+    assert status_tot == "needs_review"
+
+    for bad_rate in (-1.0, 105.0):
+        bad_range = bad_total.model_copy(update={"tax_rate": bad_rate, "total": 61.97})
+        issues_rng, _ = validate_invoice(bad_range, _high_conf())
+        assert any(i.code == "INVALID_TAX_RATE" and i.field == "tax_rate" for i in issues_rng)
+
+    both_mismatch = _valid_invoice().model_copy(update={"tax": 10.0, "tax_rate": 5.0, "total": 135.0})
+    issues_both, _ = validate_invoice(both_mismatch, _high_conf())
+    assert any(i.code == "TAX_RATE_MATH_MISMATCH" and i.field == "tax" for i in issues_both)
+
+    low_rate_conf = _high_conf().model_copy(update={"tax_rate": 0.60})
+    zylker_ok = bad_total.model_copy(update={"total": 65.06})
+    issues_lc, status_lc = validate_invoice(zylker_ok, low_rate_conf)
+    assert any(i.code == "LOW_CONFIDENCE" and i.field == "tax_rate" for i in issues_lc)
+    assert status_lc == "needs_review"

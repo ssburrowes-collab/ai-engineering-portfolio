@@ -1,6 +1,7 @@
 """Deterministic business-rule and confidence validation for extracted invoices."""
 
 from datetime import date
+import re
 from typing import Literal
 
 from invoice_processor.models import FieldConfidences, InvoiceData, ValidationIssue
@@ -15,6 +16,7 @@ _CONFIDENCE_CHECKED_FIELDS = (
     "invoice_date",
     "subtotal",
     "tax",
+    "tax_rate",
     "total",
 )
 
@@ -22,8 +24,11 @@ _CONFIDENCE_CHECKED_FIELDS = (
 def _parse_iso_date(raw: str | None) -> date | None:
     if raw is None or not raw.strip():
         return None
+    cleaned = raw.strip()
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", cleaned):
+        return None
     try:
-        return date.fromisoformat(raw.strip())
+        return date.fromisoformat(cleaned)
     except ValueError:
         return None
 
@@ -43,6 +48,7 @@ def all_verified_confidences() -> FieldConfidences:
         currency=1.0,
         subtotal=1.0,
         tax=1.0,
+        tax_rate=1.0,
         total=1.0,
         line_items=1.0,
     )
@@ -61,6 +67,7 @@ def apply_human_edit_confidences(
         "currency",
         "subtotal",
         "tax",
+        "tax_rate",
         "total",
         "line_items",
     ):
@@ -172,21 +179,83 @@ def validate_invoice(
                 )
             )
 
-    if data.subtotal is not None and data.total is not None:
-        expected_total = round(data.subtotal + (data.tax or 0.0), 2)
-        diff = round(abs(expected_total - data.total), 6)
-        if diff > MATH_TOLERANCE:
+    valid_tax_rate = data.tax_rate is not None and 0.0 <= data.tax_rate <= 100.0
+    if data.tax_rate is not None and not valid_tax_rate:
+        issues.append(
+            ValidationIssue(
+                code="INVALID_TAX_RATE",
+                field="tax_rate",
+                severity="error",
+                message=f"Tax rate {data.tax_rate}% must be between 0 and 100.",
+            )
+        )
+
+    if data.subtotal is not None and data.tax is not None and valid_tax_rate:
+        assert data.tax_rate is not None
+        expected_tax = round(data.subtotal * (data.tax_rate / 100.0), 2)
+        tax_diff = round(abs(expected_tax - data.tax), 6)
+        if tax_diff > MATH_TOLERANCE:
             issues.append(
                 ValidationIssue(
-                    code="TOTAL_MATH_MISMATCH",
-                    field="total",
+                    code="TAX_RATE_MATH_MISMATCH",
+                    field="tax",
                     severity="error",
                     message=(
-                        f"Subtotal ({data.subtotal:.2f}) + tax ({data.tax or 0.0:.2f}) = "
-                        f"{expected_total:.2f}, which differs from total {data.total:.2f}."
+                        f"Subtotal ({data.subtotal:.2f}) x {data.tax_rate:.2f}% = "
+                        f"{expected_tax:.2f}, which differs from tax {data.tax:.2f}."
                     ),
                 )
             )
+
+    if data.subtotal is not None and data.total is not None:
+        if data.tax is not None:
+            expected_total = round(data.subtotal + data.tax, 2)
+            diff = round(abs(expected_total - data.total), 6)
+            if diff > MATH_TOLERANCE:
+                issues.append(
+                    ValidationIssue(
+                        code="TOTAL_MATH_MISMATCH",
+                        field="total",
+                        severity="error",
+                        message=(
+                            f"Subtotal ({data.subtotal:.2f}) + tax ({data.tax:.2f}) = "
+                            f"{expected_total:.2f}, which differs from total {data.total:.2f}."
+                        ),
+                    )
+                )
+        elif valid_tax_rate:
+            assert data.tax_rate is not None
+            computed_tax = round(data.subtotal * (data.tax_rate / 100.0), 2)
+            expected_total = round(data.subtotal + computed_tax, 2)
+            diff = round(abs(expected_total - data.total), 6)
+            if diff > MATH_TOLERANCE:
+                issues.append(
+                    ValidationIssue(
+                        code="TOTAL_MATH_MISMATCH",
+                        field="total",
+                        severity="error",
+                        message=(
+                            f"Subtotal ({data.subtotal:.2f}) + {data.tax_rate:.2f}% tax "
+                            f"({computed_tax:.2f}) = {expected_total:.2f}, which differs "
+                            f"from total {data.total:.2f}."
+                        ),
+                    )
+                )
+        elif data.tax_rate is None:
+            expected_total = round(data.subtotal, 2)
+            diff = round(abs(expected_total - data.total), 6)
+            if diff > MATH_TOLERANCE:
+                issues.append(
+                    ValidationIssue(
+                        code="TOTAL_MATH_MISMATCH",
+                        field="total",
+                        severity="error",
+                        message=(
+                            f"Subtotal ({data.subtotal:.2f}) + tax (0.00) = "
+                            f"{expected_total:.2f}, which differs from total {data.total:.2f}."
+                        ),
+                    )
+                )
 
     for field_name in _CONFIDENCE_CHECKED_FIELDS:
         val = getattr(data, field_name)

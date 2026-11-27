@@ -34,6 +34,7 @@
     ],
     "subtotal": 2001.0,
     "tax": 170.09,
+    "tax_rate": null,
     "total": 2171.09
   }
 }

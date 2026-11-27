@@ -152,12 +152,12 @@ class EvalStore:
         with self._connect() as conn:
             if suite_name:
                 rows = conn.execute(
-                    "SELECT * FROM eval_runs WHERE suite_name = ? ORDER BY created_at DESC",
+                    "SELECT * FROM eval_runs WHERE suite_name = ? ORDER BY created_at DESC, rowid DESC",
                     (suite_name,),
                 ).fetchall()
             else:
                 rows = conn.execute(
-                    "SELECT * FROM eval_runs ORDER BY created_at DESC"
+                    "SELECT * FROM eval_runs ORDER BY created_at DESC, rowid DESC"
                 ).fetchall()
         return [self._row_to_summary(r) for r in rows]
 

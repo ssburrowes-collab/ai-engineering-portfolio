@@ -1,0 +1,40 @@
+{
+  "case_id": "inv_17_tax_rate_only",
+  "expected_status": "auto_approved",
+  "tags": [
+    "clean",
+    "pdf",
+    "tax_rate_only"
+  ],
+  "data": {
+    "vendor_name": "Zylker Thread & Weave",
+    "invoice_number": "INV-000002",
+    "invoice_date": "2023-05-18",
+    "due_date": "2023-05-18",
+    "currency": "USD",
+    "line_items": [
+      {
+        "description": "Pepe Jeans",
+        "quantity": 1,
+        "unit_price": 24.99,
+        "amount": 24.99
+      },
+      {
+        "description": "Boys Shirt",
+        "quantity": 1,
+        "unit_price": 16.99,
+        "amount": 16.99
+      },
+      {
+        "description": "Men Shirt",
+        "quantity": 1,
+        "unit_price": 19.99,
+        "amount": 19.99
+      }
+    ],
+    "subtotal": 61.97,
+    "tax": null,
+    "tax_rate": 5.0,
+    "total": 65.06
+  }
+}

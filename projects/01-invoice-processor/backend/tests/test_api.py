@@ -163,7 +163,7 @@ def test_eval_run_list_detail_and_compare_endpoints(tmp_path: Path) -> None:
     runs = client.get("/api/evals/runs").json()
     assert len(runs) == 2
     detail = client.get(f"/api/evals/runs/{r1['summary']['run_id']}").json()
-    assert detail["summary"]["case_count"] == 16
+    assert detail["summary"]["case_count"] == 17
     cmp = client.get(
         f"/api/evals/compare?baseline_run_id={r1['summary']['run_id']}&candidate_run_id={r2['summary']['run_id']}"
     ).json()
@@ -191,3 +191,65 @@ def test_page_rejects_dotdot_invoice_id_and_upload_is_nonblocking(tmp_path: Path
     upload_route = next(r for r in app.routes if getattr(r, "path", None) == "/api/invoices/upload")
     import inspect
     assert not inspect.iscoroutinefunction(upload_route.endpoint)
+
+
+def test_approve_allowed_with_warning_only_low_confidence(tmp_path: Path) -> None:
+    from invoice_processor.models import ExtractionResult, FieldConfidences, InvoiceData, ValidationIssue
+
+    class LowConfExtractor:
+        def extract(self, page_png_bytes, *, model, prompt_version="v1", filename=""):
+            data = InvoiceData(
+                vendor_name="Acme", invoice_number="A-1", invoice_date="2026-11-01",
+                due_date="2026-12-01", currency="USD", line_items=[],
+                subtotal=100.0, tax=0.0, total=100.0,
+            )
+            conf = FieldConfidences(
+                vendor_name=0.95, invoice_number=0.70, invoice_date=0.95,
+                due_date=0.95, currency=0.95, subtotal=0.95, tax=0.95,
+                total=0.95, line_items=0.95,
+            )
+            issues = [ValidationIssue(code="LOW_CONFIDENCE", field="invoice_number", severity="warning", message="low")]
+            return ExtractionResult(
+                data=data, confidences=conf, issues=issues, status="needs_review",
+                model=model, prompt_version=prompt_version, latency_ms=5,
+                prompt_tokens=0, completion_tokens=0, cost_usd=0.0,
+            )
+
+    settings = Settings(
+        openrouter_api_key="", default_model="google/gemini-2.5-flash",
+        db_path=tmp_path / "warn.db", uploads_dir=tmp_path / "uploads",
+        dataset_dir=tmp_path / "dataset", prompts_dir=Path(__file__).resolve().parents[1] / "prompts",
+        frontend_dist_dir=tmp_path / "dist", eval_max_cost_usd=0.25,
+    )
+    client = TestClient(create_app(settings=settings, extractor_override=LowConfExtractor()))
+    inv = client.post("/api/invoices/upload", files={"file": ("w.pdf", _pdf_bytes(), "application/pdf")}).json()
+    assert inv["status"] == "needs_review"
+
+    approved = client.post(
+        f"/api/invoices/{inv['id']}/review",
+        json={"action": "approved", "data": inv["current_data"], "note": "Looks right"},
+    )
+    assert approved.status_code == 200
+    body = approved.json()
+    assert body["status"] == "approved"
+    assert body["issues"] == []
+    assert body["confidences"]["invoice_number"] == 1.0
+
+
+def test_spa_static_fallback_serves_index_html(tmp_path: Path) -> None:
+    dist_dir = tmp_path / "dist"
+    (dist_dir / "assets").mkdir(parents=True)
+    (dist_dir / "index.html").write_text("<html><body>SPA_ROOT</body></html>", encoding="utf-8")
+    (dist_dir / "assets" / "app.js").write_text("console.log('ok');", encoding="utf-8")
+
+    settings = Settings(
+        openrouter_api_key="", default_model="google/gemini-2.5-flash",
+        db_path=tmp_path / "spa.db", uploads_dir=tmp_path / "uploads",
+        dataset_dir=tmp_path / "dataset", prompts_dir=Path(__file__).resolve().parents[1] / "prompts",
+        frontend_dist_dir=dist_dir, eval_max_cost_usd=0.25,
+    )
+    client = TestClient(create_app(settings=settings, extractor_override=MockExtractor()))
+    assert "SPA_ROOT" in client.get("/").text
+    assert "SPA_ROOT" in client.get("/review").text
+    assert "console.log('ok')" in client.get("/assets/app.js").text
+    assert client.get("/api/nonexistent").status_code == 404

@@ -28,8 +28,9 @@ class InvoiceSpec:
     currency: str
     line_items: list[dict[str, Any]]
     subtotal: float
-    tax: float
+    tax: float | None
     total: float
+    tax_rate: float | None = None
     multipage: bool = False
     scan_mode: str | None = None  # "png" | "jpg" | None
     tilt_deg: float = 0.0
@@ -379,6 +380,28 @@ def _specs() -> list[InvoiceSpec]:
             tilt_deg=-1.5,
             obscure_invoice_number=True,
         ),
+        InvoiceSpec(
+            case_id="inv_17_tax_rate_only",
+            filename="inv_17_tax_rate_only.pdf",
+            tags=["clean", "pdf", "tax_rate_only"],
+            expected_status="auto_approved",
+            vendor_name="Zylker Thread & Weave",
+            vendor_address="14B Northern St, New York, NY 10001",
+            bill_to="Melba R. Scott",
+            invoice_number="INV-000002",
+            invoice_date="2023-05-18",
+            due_date="2023-05-18",
+            currency="USD",
+            line_items=[
+                {"description": "Pepe Jeans", "quantity": 1, "unit_price": 24.99, "amount": 24.99},
+                {"description": "Boys Shirt", "quantity": 1, "unit_price": 16.99, "amount": 16.99},
+                {"description": "Men Shirt", "quantity": 1, "unit_price": 19.99, "amount": 19.99},
+            ],
+            subtotal=61.97,
+            tax=None,
+            tax_rate=5.0,
+            total=65.06,
+        ),
     ]
 
 
@@ -453,8 +476,12 @@ def _render_pdf_bytes(spec: InvoiceSpec) -> bytes:
             c.drawRightString(460, y, "Subtotal:")
             c.drawRightString(width - 62, y, f"{sym}{spec.subtotal:,.2f}")
             y -= 18
-            c.drawRightString(460, y, "Tax:")
-            c.drawRightString(width - 62, y, f"{sym}{spec.tax:,.2f}")
+            if spec.tax is not None:
+                c.drawRightString(460, y, "Tax:")
+                c.drawRightString(width - 62, y, f"{sym}{spec.tax:,.2f}")
+            elif spec.tax_rate is not None:
+                c.drawRightString(460, y, "Tax Rate:")
+                c.drawRightString(width - 62, y, f"{spec.tax_rate:.2f}%")
             y -= 22
             c.setFont("Helvetica-Bold", 12)
             c.drawRightString(460, y, "Total:")
@@ -546,6 +573,7 @@ def generate_golden_dataset(output_dir: Path, seed: int = 42) -> Path:
                 "line_items": spec.line_items,
                 "subtotal": spec.subtotal,
                 "tax": spec.tax,
+                "tax_rate": spec.tax_rate,
                 "total": spec.total,
             },
         }
