@@ -5,13 +5,13 @@ Full-stack AI applications backed by a shared evaluation harness, deterministic 
 ## Repository layout
 
 - `packages/eval_harness/`: Reusable Python evaluation package (`eval_harness`) providing generic `EvalCase` / `EvalRunReport` contracts, p50 and p95 latency tracking, token and USD cost accounting, per-run `max_cost_usd` budget caps, SQLite run persistence, and baseline vs candidate diff reports.
-- `projects/01-invoice-processor/`: Build 1. Full-stack AI invoice processor (FastAPI, Pydantic v2, `pymupdf`, `Pillow`, OpenRouter multimodal models, SQLite, React + Vite + TypeScript) with deterministic math and date checks, split-pane human review queue, and a 16-case synthetic golden evaluation dataset.
+- `projects/01-invoice-processor/`: Build 1. Full-stack AI invoice processor (FastAPI, Pydantic v2, `pymupdf`, `Pillow`, OpenRouter multimodal models, SQLite, React + Vite + TypeScript) with deterministic math, tax-rate, and date checks, split-pane human review queue, and a 17-case synthetic golden evaluation dataset.
 
 ## Projects
 
 | Project | Stack | Status | Benchmark highlight |
 | --- | --- | --- | --- |
-| [01-invoice-processor](projects/01-invoice-processor/README.md) | Python, FastAPI, OpenRouter, SQLite, React, TypeScript | Complete | `google/gemini-2.5-flash`: 16/16 passed, 0.9945 mean score, 100.0% routing accuracy, $0.0131 per 16-invoice run |
+| [01-invoice-processor](projects/01-invoice-processor/README.md) | Python, FastAPI, OpenRouter, SQLite, React, TypeScript | Complete | `google/gemini-2.5-flash`: 17/17 passed, 0.9954 mean score, 100.0% routing accuracy, $0.01503 per 17-invoice run |
 
 ## Quick start (Project 1)
 
