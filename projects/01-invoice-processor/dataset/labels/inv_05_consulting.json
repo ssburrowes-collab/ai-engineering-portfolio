@@ -1,0 +1,33 @@
+{
+  "case_id": "inv_05_consulting",
+  "expected_status": "auto_approved",
+  "tags": [
+    "clean",
+    "pdf",
+    "single_page"
+  ],
+  "data": {
+    "vendor_name": "Keystone Data Advisory",
+    "invoice_number": "KDA-2026-09",
+    "invoice_date": "2026-10-20",
+    "due_date": "2026-11-19",
+    "currency": "USD",
+    "line_items": [
+      {
+        "description": "ETL Pipeline Architecture Hours",
+        "quantity": 16,
+        "unit_price": 165.0,
+        "amount": 2640.0
+      },
+      {
+        "description": "Data Quality Workshop",
+        "quantity": 4,
+        "unit_price": 190.0,
+        "amount": 760.0
+      }
+    ],
+    "subtotal": 3400.0,
+    "tax": 0.0,
+    "total": 3400.0
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "case_id": "inv_10_scan_catering",
+  "expected_status": "auto_approved",
+  "tags": [
+    "scan",
+    "jpg",
+    "noisy"
+  ],
+  "data": {
+    "vendor_name": "Cedar Table Catering",
+    "invoice_number": "CTC-6120",
+    "invoice_date": "2026-11-04",
+    "due_date": "2026-11-18",
+    "currency": "USD",
+    "line_items": [
+      {
+        "description": "Executive Lunch Box",
+        "quantity": 25,
+        "unit_price": 18.0,
+        "amount": 450.0
+      },
+      {
+        "description": "Cold Brew Coffee Carafe",
+        "quantity": 5,
+        "unit_price": 24.0,
+        "amount": 120.0
+      }
+    ],
+    "subtotal": 570.0,
+    "tax": 52.73,
+    "total": 622.73
+  }
+}

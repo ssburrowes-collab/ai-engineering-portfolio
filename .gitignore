@@ -19,12 +19,14 @@ dist/
 node_modules/
 .vite/
 projects/*/frontend/dist/
+*.tsbuildinfo
 
 # Local runtime data and SQLite databases
 *.db
 *.sqlite
 *.sqlite3
 projects/01-invoice-processor/data/
+pytest-of-*/
 
 # OS files
 .DS_Store

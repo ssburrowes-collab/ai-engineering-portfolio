@@ -1,0 +1,33 @@
+{
+  "case_id": "inv_15_math_mismatch",
+  "expected_status": "needs_review",
+  "tags": [
+    "failure_case",
+    "pdf",
+    "math_mismatch"
+  ],
+  "data": {
+    "vendor_name": "Silverline Maintenance Co.",
+    "invoice_number": "SMC-1904",
+    "invoice_date": "2026-11-14",
+    "due_date": "2026-12-14",
+    "currency": "USD",
+    "line_items": [
+      {
+        "description": "HVAC Filter Replacement",
+        "quantity": 4,
+        "unit_price": 55.0,
+        "amount": 220.0
+      },
+      {
+        "description": "Dock Door Motor Tune-up",
+        "quantity": 2,
+        "unit_price": 140.0,
+        "amount": 280.0
+      }
+    ],
+    "subtotal": 500.0,
+    "tax": 35.0,
+    "total": 580.0
+  }
+}

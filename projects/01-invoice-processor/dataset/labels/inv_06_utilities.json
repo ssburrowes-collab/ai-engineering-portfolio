@@ -1,0 +1,33 @@
+{
+  "case_id": "inv_06_utilities",
+  "expected_status": "auto_approved",
+  "tags": [
+    "clean",
+    "pdf",
+    "single_page"
+  ],
+  "data": {
+    "vendor_name": "Metro Fiber Broadband",
+    "invoice_number": "MFB-99031",
+    "invoice_date": "2026-10-25",
+    "due_date": "2026-11-25",
+    "currency": "USD",
+    "line_items": [
+      {
+        "description": "10G Dedicated Fiber Circuit",
+        "quantity": 1,
+        "unit_price": 699.0,
+        "amount": 699.0
+      },
+      {
+        "description": "Static IPv4 Block /28",
+        "quantity": 1,
+        "unit_price": 45.0,
+        "amount": 45.0
+      }
+    ],
+    "subtotal": 744.0,
+    "tax": 59.52,
+    "total": 803.52
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "case_id": "inv_12_zero_tax",
+  "expected_status": "auto_approved",
+  "tags": [
+    "clean",
+    "pdf",
+    "zero_tax"
+  ],
+  "data": {
+    "vendor_name": "Clearwater Legal LLP",
+    "invoice_number": "CL-2026-55",
+    "invoice_date": "2026-11-08",
+    "due_date": "2026-12-08",
+    "currency": "USD",
+    "line_items": [
+      {
+        "description": "Trademark Renewal Filing",
+        "quantity": 2,
+        "unit_price": 475.0,
+        "amount": 950.0
+      },
+      {
+        "description": "MSA Redline Review",
+        "quantity": 3,
+        "unit_price": 300.0,
+        "amount": 900.0
+      }
+    ],
+    "subtotal": 1850.0,
+    "tax": 0.0,
+    "total": 1850.0
+  }
+}

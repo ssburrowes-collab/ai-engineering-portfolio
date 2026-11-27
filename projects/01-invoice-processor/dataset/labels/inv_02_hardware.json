@@ -1,0 +1,39 @@
+{
+  "case_id": "inv_02_hardware",
+  "expected_status": "auto_approved",
+  "tags": [
+    "clean",
+    "pdf",
+    "single_page"
+  ],
+  "data": {
+    "vendor_name": "Redwood Workstation Supply",
+    "invoice_number": "RW-88412",
+    "invoice_date": "2026-10-11",
+    "due_date": "2026-11-10",
+    "currency": "USD",
+    "line_items": [
+      {
+        "description": "27-inch 4K Reference Monitor",
+        "quantity": 3,
+        "unit_price": 450.0,
+        "amount": 1350.0
+      },
+      {
+        "description": "Thunderbolt Dock Pro",
+        "quantity": 3,
+        "unit_price": 180.0,
+        "amount": 540.0
+      },
+      {
+        "description": "Braided DisplayPort Cable",
+        "quantity": 6,
+        "unit_price": 18.5,
+        "amount": 111.0
+      }
+    ],
+    "subtotal": 2001.0,
+    "tax": 170.09,
+    "total": 2171.09
+  }
+}

@@ -1,0 +1,45 @@
+# AI Engineering Portfolio
+
+Full-stack AI applications backed by a shared evaluation harness, deterministic validation rules, and reproducible benchmark suites.
+
+## Repository layout
+
+- `packages/eval_harness/`: Reusable Python evaluation package (`eval_harness`) providing generic `EvalCase` / `EvalRunReport` contracts, p50 and p95 latency tracking, token and USD cost accounting, per-run `max_cost_usd` budget caps, SQLite run persistence, and baseline vs candidate diff reports.
+- `projects/01-invoice-processor/`: Build 1. Full-stack AI invoice processor (FastAPI, Pydantic v2, `pymupdf`, `Pillow`, OpenRouter multimodal models, SQLite, React + Vite + TypeScript) with deterministic math and date checks, split-pane human review queue, and a 16-case synthetic golden evaluation dataset.
+
+## Projects
+
+| Project | Stack | Status | Benchmark highlight |
+| --- | --- | --- | --- |
+| [01-invoice-processor](projects/01-invoice-processor/README.md) | Python, FastAPI, OpenRouter, SQLite, React, TypeScript | Complete | `google/gemini-2.5-flash`: 16/16 passed, 0.9945 mean score, 100.0% routing accuracy, $0.0131 per 16-invoice run |
+
+## Quick start (Project 1)
+
+1. Copy `.env.example` to `.env` and set `OPENROUTER_API_KEY`.
+2. Sync Python workspace dependencies and build the frontend:
+
+```powershell
+uv sync
+cd projects/01-invoice-processor/frontend
+npm.cmd install
+npm.cmd run build
+```
+
+3. Run all automated tests (offline, $0.00 cost):
+
+```powershell
+# From repo root
+uv run pytest -v
+
+# Frontend tests
+cd projects/01-invoice-processor/frontend
+npm.cmd test -- --run
+```
+
+4. Start the full-stack app (FastAPI serves both `/api/*` and the built React app):
+
+```powershell
+uv run uvicorn invoice_processor.api:app --host 127.0.0.1 --port 8000
+```
+
+Open `http://127.0.0.1:8000` in your browser.

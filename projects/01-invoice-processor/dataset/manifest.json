@@ -1,0 +1,182 @@
+{
+  "suite_name": "invoice-golden-v1",
+  "seed": 42,
+  "cases": [
+    {
+      "case_id": "inv_01_services",
+      "file_path": "files/inv_01_services.pdf",
+      "label_path": "labels/inv_01_services.json",
+      "expected_status": "auto_approved",
+      "tags": [
+        "clean",
+        "pdf",
+        "single_page"
+      ]
+    },
+    {
+      "case_id": "inv_02_hardware",
+      "file_path": "files/inv_02_hardware.pdf",
+      "label_path": "labels/inv_02_hardware.json",
+      "expected_status": "auto_approved",
+      "tags": [
+        "clean",
+        "pdf",
+        "single_page"
+      ]
+    },
+    {
+      "case_id": "inv_03_saas",
+      "file_path": "files/inv_03_saas.pdf",
+      "label_path": "labels/inv_03_saas.json",
+      "expected_status": "auto_approved",
+      "tags": [
+        "clean",
+        "pdf",
+        "single_page"
+      ]
+    },
+    {
+      "case_id": "inv_04_logistics",
+      "file_path": "files/inv_04_logistics.pdf",
+      "label_path": "labels/inv_04_logistics.json",
+      "expected_status": "auto_approved",
+      "tags": [
+        "clean",
+        "pdf",
+        "single_page"
+      ]
+    },
+    {
+      "case_id": "inv_05_consulting",
+      "file_path": "files/inv_05_consulting.pdf",
+      "label_path": "labels/inv_05_consulting.json",
+      "expected_status": "auto_approved",
+      "tags": [
+        "clean",
+        "pdf",
+        "single_page"
+      ]
+    },
+    {
+      "case_id": "inv_06_utilities",
+      "file_path": "files/inv_06_utilities.pdf",
+      "label_path": "labels/inv_06_utilities.json",
+      "expected_status": "auto_approved",
+      "tags": [
+        "clean",
+        "pdf",
+        "single_page"
+      ]
+    },
+    {
+      "case_id": "inv_07_multipage_it",
+      "file_path": "files/inv_07_multipage_it.pdf",
+      "label_path": "labels/inv_07_multipage_it.json",
+      "expected_status": "auto_approved",
+      "tags": [
+        "clean",
+        "pdf",
+        "multi_page"
+      ]
+    },
+    {
+      "case_id": "inv_08_multipage_build",
+      "file_path": "files/inv_08_multipage_build.pdf",
+      "label_path": "labels/inv_08_multipage_build.json",
+      "expected_status": "auto_approved",
+      "tags": [
+        "clean",
+        "pdf",
+        "multi_page"
+      ]
+    },
+    {
+      "case_id": "inv_09_scan_office",
+      "file_path": "files/inv_09_scan_office.png",
+      "label_path": "labels/inv_09_scan_office.json",
+      "expected_status": "auto_approved",
+      "tags": [
+        "scan",
+        "png",
+        "noisy"
+      ]
+    },
+    {
+      "case_id": "inv_10_scan_catering",
+      "file_path": "files/inv_10_scan_catering.jpg",
+      "label_path": "labels/inv_10_scan_catering.json",
+      "expected_status": "auto_approved",
+      "tags": [
+        "scan",
+        "jpg",
+        "noisy"
+      ]
+    },
+    {
+      "case_id": "inv_11_scan_design",
+      "file_path": "files/inv_11_scan_design.png",
+      "label_path": "labels/inv_11_scan_design.json",
+      "expected_status": "auto_approved",
+      "tags": [
+        "scan",
+        "png",
+        "noisy"
+      ]
+    },
+    {
+      "case_id": "inv_12_zero_tax",
+      "file_path": "files/inv_12_zero_tax.pdf",
+      "label_path": "labels/inv_12_zero_tax.json",
+      "expected_status": "auto_approved",
+      "tags": [
+        "clean",
+        "pdf",
+        "zero_tax"
+      ]
+    },
+    {
+      "case_id": "inv_13_eur_invoice",
+      "file_path": "files/inv_13_eur_invoice.pdf",
+      "label_path": "labels/inv_13_eur_invoice.json",
+      "expected_status": "auto_approved",
+      "tags": [
+        "clean",
+        "pdf",
+        "non_usd"
+      ]
+    },
+    {
+      "case_id": "inv_14_no_due_date",
+      "file_path": "files/inv_14_no_due_date.pdf",
+      "label_path": "labels/inv_14_no_due_date.json",
+      "expected_status": "auto_approved",
+      "tags": [
+        "clean",
+        "pdf",
+        "missing_optional"
+      ]
+    },
+    {
+      "case_id": "inv_15_math_mismatch",
+      "file_path": "files/inv_15_math_mismatch.pdf",
+      "label_path": "labels/inv_15_math_mismatch.json",
+      "expected_status": "needs_review",
+      "tags": [
+        "failure_case",
+        "pdf",
+        "math_mismatch"
+      ]
+    },
+    {
+      "case_id": "inv_16_obscured_scan",
+      "file_path": "files/inv_16_obscured_scan.png",
+      "label_path": "labels/inv_16_obscured_scan.json",
+      "expected_status": "needs_review",
+      "tags": [
+        "failure_case",
+        "scan",
+        "obscured_field"
+      ]
+    }
+  ]
+}

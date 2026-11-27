@@ -1,0 +1,33 @@
+{
+  "case_id": "inv_14_no_due_date",
+  "expected_status": "auto_approved",
+  "tags": [
+    "clean",
+    "pdf",
+    "missing_optional"
+  ],
+  "data": {
+    "vendor_name": "QuickShip Courier Services",
+    "invoice_number": "QSC-4402",
+    "invoice_date": "2026-11-12",
+    "due_date": null,
+    "currency": "USD",
+    "line_items": [
+      {
+        "description": "Same-Day Regional Courier",
+        "quantity": 3,
+        "unit_price": 65.0,
+        "amount": 195.0
+      },
+      {
+        "description": "Fuel Surcharge",
+        "quantity": 1,
+        "unit_price": 15.0,
+        "amount": 15.0
+      }
+    ],
+    "subtotal": 210.0,
+    "tax": 17.33,
+    "total": 227.33
+  }
+}

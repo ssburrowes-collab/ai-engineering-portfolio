@@ -1,0 +1,33 @@
+{
+  "case_id": "inv_13_eur_invoice",
+  "expected_status": "auto_approved",
+  "tags": [
+    "clean",
+    "pdf",
+    "non_usd"
+  ],
+  "data": {
+    "vendor_name": "Nordic Sensor GmbH",
+    "invoice_number": "NS-2026-812",
+    "invoice_date": "2026-11-10",
+    "due_date": "2026-12-10",
+    "currency": "EUR",
+    "line_items": [
+      {
+        "description": "BLE Temperature Logger",
+        "quantity": 10,
+        "unit_price": 62.0,
+        "amount": 620.0
+      },
+      {
+        "description": "Calibration Certificate",
+        "quantity": 10,
+        "unit_price": 12.0,
+        "amount": 120.0
+      }
+    ],
+    "subtotal": 740.0,
+    "tax": 140.6,
+    "total": 880.6
+  }
+}

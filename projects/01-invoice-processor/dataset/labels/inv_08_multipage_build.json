@@ -1,0 +1,57 @@
+{
+  "case_id": "inv_08_multipage_build",
+  "expected_status": "auto_approved",
+  "tags": [
+    "clean",
+    "pdf",
+    "multi_page"
+  ],
+  "data": {
+    "vendor_name": "ironwood Fabrication Ltd.",
+    "invoice_number": "IFL-5108",
+    "invoice_date": "2026-11-01",
+    "due_date": "2026-12-01",
+    "currency": "USD",
+    "line_items": [
+      {
+        "description": "Steel Racking Upright Frame",
+        "quantity": 8,
+        "unit_price": 145.0,
+        "amount": 1160.0
+      },
+      {
+        "description": "Cross Beam 96-inch",
+        "quantity": 24,
+        "unit_price": 38.0,
+        "amount": 912.0
+      },
+      {
+        "description": "Wire Decking Insert",
+        "quantity": 24,
+        "unit_price": 22.0,
+        "amount": 528.0
+      },
+      {
+        "description": "Anchor Bolt Kit",
+        "quantity": 16,
+        "unit_price": 7.5,
+        "amount": 120.0
+      },
+      {
+        "description": "Floor Safety Striping",
+        "quantity": 1,
+        "unit_price": 310.0,
+        "amount": 310.0
+      },
+      {
+        "description": "Installation Crew Labor",
+        "quantity": 10,
+        "unit_price": 95.0,
+        "amount": 950.0
+      }
+    ],
+    "subtotal": 3980.0,
+    "tax": 278.6,
+    "total": 4258.6
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "case_id": "inv_16_obscured_scan",
+  "expected_status": "needs_review",
+  "tags": [
+    "failure_case",
+    "scan",
+    "obscured_field"
+  ],
+  "data": {
+    "vendor_name": "Driftwood Marine Supply",
+    "invoice_number": null,
+    "invoice_date": "2026-11-16",
+    "due_date": "2026-12-16",
+    "currency": "USD",
+    "line_items": [
+      {
+        "description": "Marine Bilge Pump 12V",
+        "quantity": 2,
+        "unit_price": 115.0,
+        "amount": 230.0
+      },
+      {
+        "description": "Braided Dock Line 50ft",
+        "quantity": 4,
+        "unit_price": 28.0,
+        "amount": 112.0
+      }
+    ],
+    "subtotal": 342.0,
+    "tax": 23.94,
+    "total": 365.94
+  }
+}

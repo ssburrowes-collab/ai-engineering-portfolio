@@ -1,0 +1,33 @@
+{
+  "case_id": "inv_11_scan_design",
+  "expected_status": "auto_approved",
+  "tags": [
+    "scan",
+    "png",
+    "noisy"
+  ],
+  "data": {
+    "vendor_name": "Brightline Print House",
+    "invoice_number": "BPH-904",
+    "invoice_date": "2026-11-06",
+    "due_date": "2026-12-06",
+    "currency": "USD",
+    "line_items": [
+      {
+        "description": "Embossed Product Sleeve 1000x",
+        "quantity": 2,
+        "unit_price": 240.0,
+        "amount": 480.0
+      },
+      {
+        "description": "Die-Cut Shipping Sticker Roll",
+        "quantity": 4,
+        "unit_price": 35.0,
+        "amount": 140.0
+      }
+    ],
+    "subtotal": 620.0,
+    "tax": 0.0,
+    "total": 620.0
+  }
+}

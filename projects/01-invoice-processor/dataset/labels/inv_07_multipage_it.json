@@ -1,0 +1,57 @@
+{
+  "case_id": "inv_07_multipage_it",
+  "expected_status": "auto_approved",
+  "tags": [
+    "clean",
+    "pdf",
+    "multi_page"
+  ],
+  "data": {
+    "vendor_name": "Vertex Infrastructure Group",
+    "invoice_number": "VIG-2026-304",
+    "invoice_date": "2026-10-28",
+    "due_date": "2026-11-27",
+    "currency": "USD",
+    "line_items": [
+      {
+        "description": "Firewall Appliance Renewal",
+        "quantity": 2,
+        "unit_price": 520.0,
+        "amount": 1040.0
+      },
+      {
+        "description": "Endpoint EDR Seats",
+        "quantity": 40,
+        "unit_price": 9.0,
+        "amount": 360.0
+      },
+      {
+        "description": "SOC Triage Coverage",
+        "quantity": 1,
+        "unit_price": 800.0,
+        "amount": 800.0
+      },
+      {
+        "description": "Quarterly Pen Test Retainer",
+        "quantity": 1,
+        "unit_price": 1250.0,
+        "amount": 1250.0
+      },
+      {
+        "description": "Encrypted Offsite Backup 5TB",
+        "quantity": 5,
+        "unit_price": 32.0,
+        "amount": 160.0
+      },
+      {
+        "description": "On-call Incident Readiness",
+        "quantity": 2,
+        "unit_price": 175.0,
+        "amount": 350.0
+      }
+    ],
+    "subtotal": 3960.0,
+    "tax": 356.4,
+    "total": 4316.4
+  }
+}

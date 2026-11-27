@@ -1,0 +1,39 @@
+{
+  "case_id": "inv_04_logistics",
+  "expected_status": "auto_approved",
+  "tags": [
+    "clean",
+    "pdf",
+    "single_page"
+  ],
+  "data": {
+    "vendor_name": "BlueRidge Carrier Co.",
+    "invoice_number": "BR-77105",
+    "invoice_date": "2026-10-18",
+    "due_date": "2026-11-17",
+    "currency": "USD",
+    "line_items": [
+      {
+        "description": "Container Drayage Port to Depot",
+        "quantity": 2,
+        "unit_price": 420.0,
+        "amount": 840.0
+      },
+      {
+        "description": "Pallet Cross-Dock Handling",
+        "quantity": 18,
+        "unit_price": 12.5,
+        "amount": 225.0
+      },
+      {
+        "description": "Customs Manifest Filing",
+        "quantity": 1,
+        "unit_price": 95.0,
+        "amount": 95.0
+      }
+    ],
+    "subtotal": 1160.0,
+    "tax": 81.2,
+    "total": 1241.2
+  }
+}

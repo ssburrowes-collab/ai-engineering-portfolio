@@ -1,0 +1,33 @@
+{
+  "case_id": "inv_09_scan_office",
+  "expected_status": "auto_approved",
+  "tags": [
+    "scan",
+    "png",
+    "noisy"
+  ],
+  "data": {
+    "vendor_name": "Oakleaf Office Depot",
+    "invoice_number": "OOD-3319",
+    "invoice_date": "2026-11-02",
+    "due_date": "2026-12-02",
+    "currency": "USD",
+    "line_items": [
+      {
+        "description": "Laser Toner Cartridge Black",
+        "quantity": 4,
+        "unit_price": 79.0,
+        "amount": 316.0
+      },
+      {
+        "description": "Copy Paper Case 10-Ream",
+        "quantity": 6,
+        "unit_price": 44.0,
+        "amount": 264.0
+      }
+    ],
+    "subtotal": 580.0,
+    "tax": 42.05,
+    "total": 622.05
+  }
+}

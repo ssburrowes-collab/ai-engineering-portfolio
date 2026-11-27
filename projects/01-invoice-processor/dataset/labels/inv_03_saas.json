@@ -1,0 +1,33 @@
+{
+  "case_id": "inv_03_saas",
+  "expected_status": "auto_approved",
+  "tags": [
+    "clean",
+    "pdf",
+    "single_page"
+  ],
+  "data": {
+    "vendor_name": "MetricFlow Analytics Inc.",
+    "invoice_number": "MF-4092",
+    "invoice_date": "2026-10-15",
+    "due_date": "2026-11-14",
+    "currency": "USD",
+    "line_items": [
+      {
+        "description": "Team BI Seat License",
+        "quantity": 12,
+        "unit_price": 45.0,
+        "amount": 540.0
+      },
+      {
+        "description": "Warehouse Sync Add-on",
+        "quantity": 1,
+        "unit_price": 250.0,
+        "amount": 250.0
+      }
+    ],
+    "subtotal": 790.0,
+    "tax": 49.38,
+    "total": 839.38
+  }
+}
