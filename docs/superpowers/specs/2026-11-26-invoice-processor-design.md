@@ -1,7 +1,7 @@
 # Build 1: AI invoice processor and shared evaluation harness design
 
 Date: 2026-11-26
-Status: Proposed for review
+Status: Approved
 
 ## Intent and the why
 
@@ -168,7 +168,7 @@ Routing rule: `status = "auto_approved"` if and only if `issues` is empty; any i
 
 Human edit confidence rule: during `/validate` and `/review`, any field in `InvoiceData` whose value changed compared to `extracted_data` (or whose `line_items` changed compared to `extracted_data.line_items`) is treated as human-verified (`confidence = 1.0`) for validation and persisted back into `confidences_json`. When `action == "approved"`, all fields are marked human-verified (`1.0`).
 
-Review approval rule (pending user confirmation between strict block vs override-with-note): proposed behavior blocks `action == "approved"` with HTTP 422 when any `error`-severity issue remains on the submitted data, requiring the reviewer to either fix the field values or choose `action == "rejected"`. `warning`-severity `LOW_CONFIDENCE` flags do not block `approved`.
+Review approval rule (confirmed): blocks `action == "approved"` with HTTP 422 when any `error`-severity issue remains on the submitted data, requiring the reviewer to either fix the field values or choose `action == "rejected"`. `warning`-severity `LOW_CONFIDENCE` flags do not block `approved`.
 
 ### SQLite schema
 
