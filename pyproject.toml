@@ -1,0 +1,22 @@
+[project]
+name = "ai-engineering-portfolio"
+version = "0.1.0"
+description = "AI Engineering Portfolio monorepo"
+requires-python = ">=3.12"
+dependencies = [
+    "eval-harness",
+]
+
+[tool.uv.workspace]
+members = [
+    "packages/*",
+    "projects/*/backend",
+]
+
+[tool.uv.sources]
+eval-harness = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3,<9",
+]
