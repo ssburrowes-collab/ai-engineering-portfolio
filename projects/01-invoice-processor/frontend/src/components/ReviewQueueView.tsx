@@ -19,6 +19,14 @@ interface ReviewQueueViewProps {
   initialInvoiceId: string | null;
 }
 
+interface NumericDrafts {
+  subtotal: string;
+  tax: string;
+  tax_rate: string;
+  total: string;
+  line_items: Array<{ quantity: string; unit_price: string; amount: string }>;
+}
+
 const FILTER_OPTIONS = [
   { key: "needs_review", label: "Needs Review" },
   { key: "auto_approved", label: "Auto-Approved" },
@@ -27,6 +35,36 @@ const FILTER_OPTIONS = [
   { key: "all", label: "All" },
 ] as const;
 
+function toStr(val: number | null | undefined): string {
+  return val === null || val === undefined ? "" : String(val);
+}
+
+function makeNumericDrafts(data: InvoiceData): NumericDrafts {
+  return {
+    subtotal: toStr(data.subtotal),
+    tax: toStr(data.tax),
+    tax_rate: toStr(data.tax_rate),
+    total: toStr(data.total),
+    line_items: data.line_items.map((li) => ({
+      quantity: toStr(li.quantity),
+      unit_price: toStr(li.unit_price),
+      amount: String(li.amount),
+    })),
+  };
+}
+
+function parseOptionalNum(raw: string): number | null {
+  if (raw.trim() === "") return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
+function parseRequiredNum(raw: string): number {
+  if (raw.trim() === "") return 0;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : 0;
+}
+
 export function ReviewQueueView({ initialInvoiceId }: ReviewQueueViewProps) {
   const [filter, setFilter] = useState<string>("all");
   const [items, setItems] = useState<InvoiceSummary[]>([]);
@@ -34,6 +72,7 @@ export function ReviewQueueView({ initialInvoiceId }: ReviewQueueViewProps) {
   const [selectedId, setSelectedId] = useState<string | null>(initialInvoiceId);
   const [record, setRecord] = useState<InvoiceRecord | null>(null);
   const [draft, setDraft] = useState<InvoiceData | null>(null);
+  const [numDrafts, setNumDrafts] = useState<NumericDrafts | null>(null);
   const [issues, setIssues] = useState<ValidationIssue[]>([]);
   const [confidences, setConfidences] = useState<FieldConfidences | null>(null);
   const [note, setNote] = useState("");
@@ -42,6 +81,7 @@ export function ReviewQueueView({ initialInvoiceId }: ReviewQueueViewProps) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showAudit, setShowAudit] = useState(false);
+
   const validateSeqRef = useRef(0);
   const validateAbortRef = useRef<AbortController | null>(null);
   const selectedIdRef = useRef<string | null>(selectedId);
@@ -72,6 +112,7 @@ export function ReviewQueueView({ initialInvoiceId }: ReviewQueueViewProps) {
     if (!selectedId) {
       setRecord(null);
       setDraft(null);
+      setNumDrafts(null);
       return;
     }
     let cancelled = false;
@@ -80,6 +121,7 @@ export function ReviewQueueView({ initialInvoiceId }: ReviewQueueViewProps) {
         if (cancelled) return;
         setRecord(rec);
         setDraft(rec.current_data);
+        setNumDrafts(makeNumericDrafts(rec.current_data));
         setIssues(rec.issues);
         setConfidences(rec.confidences);
         setPageNum(1);
@@ -127,16 +169,52 @@ export function ReviewQueueView({ initialInvoiceId }: ReviewQueueViewProps) {
     void runLiveValidation(next);
   }
 
-  function updateLineItem(idx: number, patch: Partial<LineItem>) {
+  function updateNumericTopField(
+    key: "subtotal" | "tax" | "tax_rate" | "total",
+    raw: string
+  ) {
+    if (!draft || !numDrafts) return;
+    setNumDrafts({ ...numDrafts, [key]: raw });
+    updateField(key, parseOptionalNum(raw));
+  }
+
+  function updateLineItemText(idx: number, description: string) {
     if (!draft) return;
     const nextItems = draft.line_items.map((item, i) =>
-      i === idx ? { ...item, ...patch } : item
+      i === idx ? { ...item, description } : item
     );
     void runLiveValidation({ ...draft, line_items: nextItems });
   }
 
+  function updateLineItemNumeric(
+    idx: number,
+    key: "quantity" | "unit_price" | "amount",
+    raw: string
+  ) {
+    if (!draft || !numDrafts) return;
+    const nextNumRows = numDrafts.line_items.map((row, i) =>
+      i === idx ? { ...row, [key]: raw } : row
+    );
+    setNumDrafts({ ...numDrafts, line_items: nextNumRows });
+    const nextItems: LineItem[] = draft.line_items.map((item, i) => {
+      if (i !== idx) return item;
+      if (key === "amount") {
+        return { ...item, amount: parseRequiredNum(raw) };
+      }
+      return { ...item, [key]: parseOptionalNum(raw) };
+    });
+    void runLiveValidation({ ...draft, line_items: nextItems });
+  }
+
   function addLineItem() {
-    if (!draft) return;
+    if (!draft || !numDrafts) return;
+    setNumDrafts({
+      ...numDrafts,
+      line_items: [
+        ...numDrafts.line_items,
+        { quantity: "1", unit_price: "0", amount: "0" },
+      ],
+    });
     void runLiveValidation({
       ...draft,
       line_items: [
@@ -147,7 +225,11 @@ export function ReviewQueueView({ initialInvoiceId }: ReviewQueueViewProps) {
   }
 
   function removeLineItem(idx: number) {
-    if (!draft) return;
+    if (!draft || !numDrafts) return;
+    setNumDrafts({
+      ...numDrafts,
+      line_items: numDrafts.line_items.filter((_, i) => i !== idx),
+    });
     void runLiveValidation({
       ...draft,
       line_items: draft.line_items.filter((_, i) => i !== idx),
@@ -162,6 +244,7 @@ export function ReviewQueueView({ initialInvoiceId }: ReviewQueueViewProps) {
       const updated = await submitInvoiceReview(selectedId, action, draft, note);
       setRecord(updated);
       setDraft(updated.current_data);
+      setNumDrafts(makeNumericDrafts(updated.current_data));
       setIssues(updated.issues);
       setConfidences(updated.confidences);
       setNote("");
@@ -181,6 +264,20 @@ export function ReviewQueueView({ initialInvoiceId }: ReviewQueueViewProps) {
     if (matching.some((i) => i.severity === "warning")) return "warned";
     return "";
   }
+
+  function rowIssueClass(idx: number): string {
+    const matching = issues.filter((i) => i.field === `line_items[${idx}]`);
+    if (matching.some((i) => i.severity === "error")) return "row-flagged";
+    if (matching.some((i) => i.severity === "warning")) return "row-warned";
+    return "";
+  }
+
+  const lineItemsHeaderClass = (() => {
+    const matching = issues.filter((i) => i.field === "line_items");
+    if (matching.some((i) => i.severity === "error")) return "line-header-flagged";
+    if (matching.some((i) => i.severity === "warning")) return "line-header-warned";
+    return "";
+  })();
 
   return (
     <div className="stack">
@@ -255,7 +352,7 @@ export function ReviewQueueView({ initialInvoiceId }: ReviewQueueViewProps) {
         </div>
       </div>
 
-      {record && draft && (
+      {record && draft && numDrafts && (
         <div className="split-pane">
           <div className="card stack">
             <div className="row" style={{ justifyContent: "space-between" }}>
@@ -426,13 +523,8 @@ export function ReviewQueueView({ initialInvoiceId }: ReviewQueueViewProps) {
                   type="number"
                   step="0.01"
                   className="mono"
-                  value={draft.subtotal ?? ""}
-                  onChange={(e) =>
-                    updateField(
-                      "subtotal",
-                      e.target.value === "" ? null : Number(e.target.value)
-                    )
-                  }
+                  value={numDrafts.subtotal}
+                  onChange={(e) => updateNumericTopField("subtotal", e.target.value)}
                 />
               </div>
 
@@ -448,13 +540,25 @@ export function ReviewQueueView({ initialInvoiceId }: ReviewQueueViewProps) {
                   type="number"
                   step="0.01"
                   className="mono"
-                  value={draft.tax ?? ""}
-                  onChange={(e) =>
-                    updateField(
-                      "tax",
-                      e.target.value === "" ? null : Number(e.target.value)
-                    )
-                  }
+                  value={numDrafts.tax}
+                  onChange={(e) => updateNumericTopField("tax", e.target.value)}
+                />
+              </div>
+
+              <div className={`field ${fieldIssueClass("tax_rate")}`}>
+                <div className="field-header">
+                  <label htmlFor="field-tax-rate">Tax Rate (%)</label>
+                  <span className="mono">
+                    {((confidences?.tax_rate ?? 1) * 100).toFixed(0)}%
+                  </span>
+                </div>
+                <input
+                  id="field-tax-rate"
+                  type="number"
+                  step="0.01"
+                  className="mono"
+                  value={numDrafts.tax_rate}
+                  onChange={(e) => updateNumericTopField("tax_rate", e.target.value)}
                 />
               </div>
 
@@ -470,20 +574,22 @@ export function ReviewQueueView({ initialInvoiceId }: ReviewQueueViewProps) {
                   type="number"
                   step="0.01"
                   className="mono"
-                  value={draft.total ?? ""}
-                  onChange={(e) =>
-                    updateField(
-                      "total",
-                      e.target.value === "" ? null : Number(e.target.value)
-                    )
-                  }
+                  value={numDrafts.total}
+                  onChange={(e) => updateNumericTopField("total", e.target.value)}
                 />
               </div>
             </div>
 
             <div className="stack" style={{ gap: 8 }}>
               <div className="row" style={{ justifyContent: "space-between" }}>
-                <strong style={{ fontSize: 13 }}>Line Items</strong>
+                <div className="row">
+                  <strong style={{ fontSize: 13 }} className={lineItemsHeaderClass}>
+                    Line Items
+                  </strong>
+                  <span className={`mono ${lineItemsHeaderClass}`} style={{ fontSize: 12 }}>
+                    Line items conf: {((confidences?.line_items ?? 0) * 100).toFixed(0)}%
+                  </span>
+                </div>
                 <button type="button" className="btn" onClick={addLineItem}>
                   <Plus size={14} /> Add Line Item
                 </button>
@@ -500,81 +606,74 @@ export function ReviewQueueView({ initialInvoiceId }: ReviewQueueViewProps) {
                     </tr>
                   </thead>
                   <tbody>
-                    {draft.line_items.map((item, idx) => (
-                      <tr key={idx}>
-                        <td>
-                          <input
-                            aria-label={`Line ${idx + 1} description`}
-                            style={{ width: "100%" }}
-                            value={item.description}
-                            onChange={(e) =>
-                              updateLineItem(idx, { description: e.target.value })
-                            }
-                          />
-                        </td>
-                        <td>
-                          <input
-                            aria-label={`Line ${idx + 1} quantity`}
-                            type="number"
-                            step="0.01"
-                            className="mono"
-                            style={{ width: 70 }}
-                            value={item.quantity ?? ""}
-                            onChange={(e) =>
-                              updateLineItem(idx, {
-                                quantity:
-                                  e.target.value === ""
-                                    ? null
-                                    : Number(e.target.value),
-                              })
-                            }
-                          />
-                        </td>
-                        <td>
-                          <input
-                            aria-label={`Line ${idx + 1} unit price`}
-                            type="number"
-                            step="0.01"
-                            className="mono"
-                            style={{ width: 85 }}
-                            value={item.unit_price ?? ""}
-                            onChange={(e) =>
-                              updateLineItem(idx, {
-                                unit_price:
-                                  e.target.value === ""
-                                    ? null
-                                    : Number(e.target.value),
-                              })
-                            }
-                          />
-                        </td>
-                        <td>
-                          <input
-                            aria-label={`Line ${idx + 1} amount`}
-                            type="number"
-                            step="0.01"
-                            className="mono"
-                            style={{ width: 90 }}
-                            value={item.amount}
-                            onChange={(e) =>
-                              updateLineItem(idx, {
-                                amount: Number(e.target.value || 0),
-                              })
-                            }
-                          />
-                        </td>
-                        <td>
-                          <button
-                            type="button"
-                            className="btn"
-                            aria-label={`Remove line ${idx + 1}`}
-                            onClick={() => removeLineItem(idx)}
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                    {draft.line_items.map((item, idx) => {
+                      const numRow = numDrafts.line_items[idx] ?? {
+                        quantity: toStr(item.quantity),
+                        unit_price: toStr(item.unit_price),
+                        amount: String(item.amount),
+                      };
+                      return (
+                        <tr key={idx} className={rowIssueClass(idx)}>
+                          <td>
+                            <input
+                              aria-label={`Line ${idx + 1} description`}
+                              style={{ width: "100%" }}
+                              value={item.description}
+                              onChange={(e) => updateLineItemText(idx, e.target.value)}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              aria-label={`Line ${idx + 1} quantity`}
+                              type="number"
+                              step="0.01"
+                              className="mono"
+                              style={{ width: 70 }}
+                              value={numRow.quantity}
+                              onChange={(e) =>
+                                updateLineItemNumeric(idx, "quantity", e.target.value)
+                              }
+                            />
+                          </td>
+                          <td>
+                            <input
+                              aria-label={`Line ${idx + 1} unit price`}
+                              type="number"
+                              step="0.01"
+                              className="mono"
+                              style={{ width: 85 }}
+                              value={numRow.unit_price}
+                              onChange={(e) =>
+                                updateLineItemNumeric(idx, "unit_price", e.target.value)
+                              }
+                            />
+                          </td>
+                          <td>
+                            <input
+                              aria-label={`Line ${idx + 1} amount`}
+                              type="number"
+                              step="0.01"
+                              className="mono"
+                              style={{ width: 90 }}
+                              value={numRow.amount}
+                              onChange={(e) =>
+                                updateLineItemNumeric(idx, "amount", e.target.value)
+                              }
+                            />
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="btn"
+                              aria-label={`Remove line ${idx + 1}`}
+                              onClick={() => removeLineItem(idx)}
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

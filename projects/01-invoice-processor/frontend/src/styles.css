@@ -274,6 +274,26 @@ body {
   background: #fffbeb;
 }
 
+tr.row-flagged td {
+  background: #fff7f7;
+}
+
+tr.row-flagged input {
+  border-color: var(--err);
+}
+
+tr.row-warned td {
+  background: #fffbeb;
+}
+
+.line-header-warned {
+  color: var(--warn);
+}
+
+.line-header-flagged {
+  color: var(--err);
+}
+
 .banner {
   border-radius: 6px;
   padding: 10px 12px;

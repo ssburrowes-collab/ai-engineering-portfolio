@@ -364,4 +364,131 @@ describe("Invoice Processor App", () => {
 
     expect(screen.getByRole("button", { name: /^Approve$/i })).toBeDisabled();
   });
+
+  it("preserves intermediate empty/decimal numeric edits and displays Tax Rate and line-item highlights", async () => {
+    const lineIssueInvoice = {
+      ...sampleInvoice,
+      current_data: { ...sampleInvoice.current_data, tax: null, tax_rate: 5.0 },
+      extracted_data: { ...sampleInvoice.extracted_data, tax: null, tax_rate: 5.0 },
+      confidences: { ...sampleInvoice.confidences, tax_rate: 0.94, line_items: 0.81 },
+      issues: [
+        {
+          code: "LINE_ITEM_MATH_MISMATCH",
+          field: "line_items[0]",
+          severity: "error",
+          message: "Line item 1 mismatch",
+        },
+        {
+          code: "LOW_CONFIDENCE",
+          field: "line_items",
+          severity: "warning",
+          message: "Line items confidence 0.81 is below 0.85.",
+        },
+      ],
+    };
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/health")) {
+        return jsonResponse({ status: "ok", openrouter_configured: true });
+      }
+      if (url.endsWith("/api/models")) {
+        return jsonResponse(mockModels);
+      }
+      if (url.endsWith("/api/invoices/inv-1/validate") && init?.method === "POST") {
+        return jsonResponse({
+          issues: lineIssueInvoice.issues,
+          confidences: lineIssueInvoice.confidences,
+          would_be_status: "needs_review",
+          has_errors: true,
+        });
+      }
+      if (url.endsWith("/api/invoices/inv-1")) {
+        return jsonResponse(lineIssueInvoice);
+      }
+      if (url.startsWith("/api/invoices")) {
+        return jsonResponse({
+          items: [
+            {
+              id: lineIssueInvoice.id,
+              filename: lineIssueInvoice.filename,
+              mime_type: lineIssueInvoice.mime_type,
+              page_count: 1,
+              status: "needs_review",
+              vendor_name: "Silverline Maintenance Co.",
+              invoice_number: "SMC-1904",
+              total: 290,
+              currency: "USD",
+              issue_count: 2,
+              error_count: 1,
+              model: "google/gemini-2.5-flash",
+              cost_usd: 0.00072,
+              created_at: lineIssueInvoice.created_at,
+              updated_at: lineIssueInvoice.updated_at,
+            },
+          ],
+          counts: { needs_review: 1, auto_approved: 0, approved: 0, rejected: 0, all: 1 },
+        });
+      }
+      return jsonResponse({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: /Review Queue/i }));
+    await userEvent.click(await screen.findByText("SMC-1904"));
+
+    const taxRateInput = (await screen.findByLabelText(/Tax Rate/i)) as HTMLInputElement;
+    expect(taxRateInput.value).toBe("5");
+    expect(screen.getByText(/Line items conf:\s*81%/i)).toBeInTheDocument();
+
+    const row = screen.getByLabelText("Line 1 amount").closest("tr");
+    expect(row).toHaveClass("row-flagged");
+
+    const amountInput = screen.getByLabelText("Line 1 amount") as HTMLInputElement;
+    await userEvent.clear(amountInput);
+    expect(amountInput.value).toBe("");
+  });
+
+  it("renders budget-aborted badge and preserves 0 max_cost_usd in EvalDashboard", async () => {
+    const abortedRun = { ...sampleRuns[0], aborted_by_budget: true };
+    let postedBody: Record<string, unknown> | null = null;
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/health")) {
+        return jsonResponse({ status: "ok", openrouter_configured: true });
+      }
+      if (url.endsWith("/api/models")) {
+        return jsonResponse(mockModels);
+      }
+      if (url.endsWith("/api/evals/runs") && init?.method === "POST") {
+        postedBody = JSON.parse(String(init.body));
+        return jsonResponse({ summary: abortedRun, results: [] });
+      }
+      if (url.endsWith("/api/evals/runs")) {
+        return jsonResponse([abortedRun]);
+      }
+      if (url.endsWith(`/api/evals/runs/${abortedRun.run_id}`)) {
+        return jsonResponse({ summary: abortedRun, results: [] });
+      }
+      return jsonResponse({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: /Eval Dashboard/i }));
+
+    expect((await screen.findAllByText(/Budget Cap Reached/i)).length).toBeGreaterThanOrEqual(1);
+
+    const capInput = screen.getByLabelText(/Max Cost/i);
+    await userEvent.clear(capInput);
+    await userEvent.type(capInput, "0");
+    await userEvent.click(screen.getByRole("button", { name: /Run Eval/i }));
+
+    await waitFor(() => {
+      expect(postedBody).not.toBeNull();
+      expect(postedBody?.max_cost_usd).toBe(0);
+    });
+  });
 });

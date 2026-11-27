@@ -67,11 +67,12 @@ export function EvalDashboardView({
   async function handleRunEval() {
     setRunning(true);
     setError(null);
+    const parsedMaxCost = maxCost.trim() === "" ? 0.25 : Number(maxCost);
     try {
       const report = await triggerEvalRun({
         model: runModel || defaultModel,
         mode: runMode,
-        max_cost_usd: Number(maxCost) || 0.25,
+        max_cost_usd: Number.isFinite(parsedMaxCost) ? parsedMaxCost : 0.25,
       });
       setSelectedRun(report);
       const list = await fetchEvalRuns();
@@ -153,7 +154,14 @@ export function EvalDashboardView({
       </div>
 
       {activeSummary && (
-        <div className="kpi-grid">
+        <div className="stack">
+          {activeSummary.aborted_by_budget && (
+            <div className="banner banner-warn">
+              <span className="pill pill-needs_review">Budget Cap Reached</span>{" "}
+              Run {activeSummary.run_id} stopped early at ${activeSummary.total_cost_usd.toFixed(4)}.
+            </div>
+          )}
+          <div className="kpi-grid">
           <div className="kpi-card">
             <div className="kpi-label">Mean Score</div>
             <div className="kpi-value mono">
@@ -184,6 +192,7 @@ export function EvalDashboardView({
               ${activeSummary.total_cost_usd.toFixed(4)}
             </div>
           </div>
+        </div>
         </div>
       )}
 
@@ -218,11 +227,30 @@ export function EvalDashboardView({
                     className={`clickable ${
                       selectedRun?.summary.run_id === r.run_id ? "selected-row" : ""
                     }`}
-                    onClick={() => fetchEvalRun(r.run_id).then(setSelectedRun)}
+                    onClick={() =>
+                      fetchEvalRun(r.run_id)
+                        .then((rep) => {
+                          setSelectedRun(rep);
+                          setError(null);
+                        })
+                        .catch((err) =>
+                          setError(
+                            err instanceof Error ? err.message : "Failed to load eval run."
+                          )
+                        )
+                    }
                   >
                     <td className="mono">{r.run_id}</td>
                     <td className="mono">{r.model}</td>
-                    <td className="mono">{r.mode}</td>
+                    <td className="mono">
+                      {r.mode}
+                      {r.aborted_by_budget && (
+                        <>
+                          {" "}
+                          <span className="pill pill-needs_review">Budget Cap Reached</span>
+                        </>
+                      )}
+                    </td>
                     <td className="mono">
                       {r.passed_count}/{r.case_count}
                     </td>

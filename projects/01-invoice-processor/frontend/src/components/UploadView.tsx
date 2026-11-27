@@ -152,6 +152,16 @@ export function UploadView({
               </div>
             </div>
             <div className="kpi-card">
+              <div className="kpi-label">Tax / Tax Rate</div>
+              <div className="kpi-value mono" style={{ fontSize: 16 }}>
+                {result.current_data.tax !== null
+                  ? `${result.current_data.currency || ""} ${result.current_data.tax.toFixed(2)}`
+                  : result.current_data.tax_rate !== null
+                    ? `${result.current_data.tax_rate.toFixed(2)}%`
+                    : "None"}
+              </div>
+            </div>
+            <div className="kpi-card">
               <div className="kpi-label">Total</div>
               <div className="kpi-value mono" style={{ fontSize: 16 }}>
                 {result.current_data.currency || ""}{" "}

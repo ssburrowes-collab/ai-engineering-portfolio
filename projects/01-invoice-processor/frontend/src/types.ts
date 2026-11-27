@@ -20,6 +20,7 @@ export interface InvoiceData {
   line_items: LineItem[];
   subtotal: number | null;
   tax: number | null;
+  tax_rate: number | null;
   total: number | null;
 }
 
@@ -31,6 +32,7 @@ export interface FieldConfidences {
   currency: number;
   subtotal: number;
   tax: number;
+  tax_rate?: number;
   total: number;
   line_items: number;
 }
