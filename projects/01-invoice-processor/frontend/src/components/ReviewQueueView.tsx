@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
 import {
   fetchInvoice,
@@ -42,6 +42,10 @@ export function ReviewQueueView({ initialInvoiceId }: ReviewQueueViewProps) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showAudit, setShowAudit] = useState(false);
+  const validateSeqRef = useRef(0);
+  const validateAbortRef = useRef<AbortController | null>(null);
+  const selectedIdRef = useRef<string | null>(selectedId);
+  selectedIdRef.current = selectedId;
 
   async function refreshList(activeFilter: string) {
     const res = await fetchInvoices(activeFilter);
@@ -63,13 +67,17 @@ export function ReviewQueueView({ initialInvoiceId }: ReviewQueueViewProps) {
   }, [initialInvoiceId]);
 
   useEffect(() => {
+    validateSeqRef.current += 1;
+    validateAbortRef.current?.abort();
     if (!selectedId) {
       setRecord(null);
       setDraft(null);
       return;
     }
+    let cancelled = false;
     fetchInvoice(selectedId)
       .then((rec) => {
+        if (cancelled) return;
         setRecord(rec);
         setDraft(rec.current_data);
         setIssues(rec.issues);
@@ -77,20 +85,39 @@ export function ReviewQueueView({ initialInvoiceId }: ReviewQueueViewProps) {
         setPageNum(1);
         setError(null);
       })
-      .catch((err) =>
-        setError(err instanceof Error ? err.message : "Failed to load invoice.")
-      );
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Failed to load invoice.");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [selectedId]);
 
   async function runLiveValidation(nextDraft: InvoiceData) {
     setDraft(nextDraft);
-    if (!selectedId) return;
+    const activeId = selectedId;
+    if (!activeId) return;
+    const seq = ++validateSeqRef.current;
+    validateAbortRef.current?.abort();
+    const controller = new AbortController();
+    validateAbortRef.current = controller;
     try {
-      const val = await validateInvoiceEdits(selectedId, nextDraft);
+      const val = await validateInvoiceEdits(activeId, nextDraft, controller.signal);
+      if (seq !== validateSeqRef.current || selectedIdRef.current !== activeId) {
+        return;
+      }
       setIssues(val.issues);
       setConfidences(val.confidences);
-    } catch {
-      // Keep previous issues if offline validation fails
+      setError(null);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      if (seq === validateSeqRef.current && selectedIdRef.current === activeId) {
+        setError(err instanceof Error ? err.message : "Live validation failed.");
+      }
     }
   }
 

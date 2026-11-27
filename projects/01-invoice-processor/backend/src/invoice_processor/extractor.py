@@ -236,6 +236,8 @@ class OpenRouterExtractor:
         return self._client
 
     def _load_prompt(self, prompt_version: str) -> str:
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", prompt_version):
+            raise ExtractionError(f"Invalid prompt_version '{prompt_version}'.")
         prompt_path = self.prompts_dir / f"{prompt_version}.txt"
         if not prompt_path.exists():
             raise ExtractionError(f"Prompt version '{prompt_version}' not found.")

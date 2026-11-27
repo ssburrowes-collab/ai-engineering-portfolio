@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 from pathlib import Path
+import re
 from typing import Any
 import uuid
 
@@ -87,12 +88,12 @@ def create_app(
         }
 
     @app.post("/api/invoices/upload", response_model=InvoiceRecord)
-    async def upload_invoice(
+    def upload_invoice(
         file: UploadFile = File(...),
         model: str | None = Form(None),
     ) -> InvoiceRecord:
         filename = file.filename or "invoice.bin"
-        content = await file.read()
+        content = file.file.read()
         try:
             ingested = ingest_invoice_bytes(filename, content, file.content_type)
         except IngestionError as exc:
@@ -160,10 +161,12 @@ def create_app(
     def get_invoice_page(invoice_id: str, page_num: int) -> FileResponse:
         if page_num < 1:
             raise HTTPException(status_code=404, detail="Page not found.")
-        safe_id = Path(invoice_id).name
-        if safe_id != invoice_id:
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", invoice_id):
             raise HTTPException(status_code=400, detail="Invalid invoice ID.")
-        page_path = cfg.uploads_dir / safe_id / f"page_{page_num}.png"
+        uploads_root = cfg.uploads_dir.resolve()
+        page_path = (uploads_root / invoice_id / f"page_{page_num}.png").resolve()
+        if not page_path.is_relative_to(uploads_root):
+            raise HTTPException(status_code=400, detail="Invalid invoice ID.")
         if not page_path.exists():
             raise HTTPException(status_code=404, detail="Rendered page not found.")
         return FileResponse(page_path, media_type="image/png")

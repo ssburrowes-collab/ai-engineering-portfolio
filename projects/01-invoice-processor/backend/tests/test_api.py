@@ -168,3 +168,26 @@ def test_eval_run_list_detail_and_compare_endpoints(tmp_path: Path) -> None:
         f"/api/evals/compare?baseline_run_id={r1['summary']['run_id']}&candidate_run_id={r2['summary']['run_id']}"
     ).json()
     assert "markdown_report" in cmp
+
+
+def test_page_rejects_dotdot_invoice_id_and_upload_is_nonblocking(tmp_path: Path) -> None:
+    settings = Settings(
+        openrouter_api_key="sk-or-secret-never-leak",
+        default_model="google/gemini-2.5-flash",
+        db_path=tmp_path / "test.db",
+        uploads_dir=tmp_path / "uploads",
+        dataset_dir=tmp_path / "dataset",
+        prompts_dir=Path(__file__).resolve().parents[1] / "prompts",
+        frontend_dist_dir=tmp_path / "dist",
+        eval_max_cost_usd=0.25,
+    )
+    (tmp_path / "page_1.png").write_bytes(b"outside-uploads")
+    app = create_app(settings=settings, extractor_override=MockExtractor())
+    client = TestClient(app)
+    res = client.get("/api/invoices/%2E%2E/pages/1")
+    assert res.status_code == 400
+
+    # Verify upload handler is a sync endpoint (run in FastAPI threadpool, not blocking event loop)
+    upload_route = next(r for r in app.routes if getattr(r, "path", None) == "/api/invoices/upload")
+    import inspect
+    assert not inspect.iscoroutinefunction(upload_route.endpoint)

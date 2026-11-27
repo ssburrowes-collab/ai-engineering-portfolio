@@ -104,6 +104,15 @@ def test_openrouter_extractor_rejects_unsupported_model(tmp_path: Path) -> None:
         ext.extract([b"png"], model="unknown/model")
 
 
+def test_openrouter_extractor_rejects_prompt_path_traversal(tmp_path: Path) -> None:
+    (tmp_path / "outside.txt").write_text("leak", encoding="utf-8")
+    sub = tmp_path / "prompts"
+    sub.mkdir()
+    ext = OpenRouterExtractor(api_key="k", prompts_dir=sub, client=SimpleNamespace())
+    with pytest.raises(ExtractionError, match="Invalid prompt_version"):
+        ext.extract([b"png"], model="google/gemini-2.5-flash", prompt_version="../outside")
+
+
 def test_compute_cost_prefers_reported_and_falls_back_to_table() -> None:
     assert compute_cost_usd(
         "google/gemini-2.5-flash", 1000, 100, reported_cost=0.0123

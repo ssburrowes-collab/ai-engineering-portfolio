@@ -60,3 +60,25 @@ def test_ingest_resizes_large_image_to_max_1600px() -> None:
     img = Image.open(io.BytesIO(doc.page_png_bytes[0]))
     assert max(img.size) == 1600
     assert img.size == (1600, 900)
+
+
+def test_ingest_rejects_encrypted_pdf_and_decompression_bomb(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 72), "Secret Invoice")
+    encrypted_pdf = doc.tobytes(
+        encryption=pymupdf.PDF_ENCRYPT_AES_256,
+        owner_pw="owner123",
+        user_pw="user123",
+    )
+    doc.close()
+    with pytest.raises(IngestionError) as exc_pdf:
+        ingest_invoice_bytes("locked.pdf", encrypted_pdf, "application/pdf")
+    assert exc_pdf.value.status_code == 400
+
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 1000)
+    with pytest.raises(IngestionError) as exc_img:
+        ingest_invoice_bytes("bomb.png", _make_png(100, 100), "image/png")
+    assert exc_img.value.status_code == 400

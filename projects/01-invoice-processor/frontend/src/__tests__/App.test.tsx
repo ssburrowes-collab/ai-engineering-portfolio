@@ -283,4 +283,85 @@ describe("Invoice Processor App", () => {
     expect(screen.getByText(/93\.8%/)).toBeInTheDocument();
     expect(await screen.findByText("inv_01_services")).toBeInTheDocument();
   });
+
+  it("ignores stale out-of-order /validate responses so Approve cannot be re-enabled", async () => {
+    let resolveFirst!: (resp: Response) => void;
+    let validateCall = 0;
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/health")) {
+        return jsonResponse({ status: "ok", openrouter_configured: true });
+      }
+      if (url.endsWith("/api/models")) {
+        return jsonResponse(mockModels);
+      }
+      if (url.endsWith("/api/invoices/inv-1/validate") && init?.method === "POST") {
+        validateCall += 1;
+        if (validateCall === 1) {
+          return new Promise<Response>((res) => {
+            resolveFirst = res;
+          });
+        }
+        return jsonResponse({
+          issues: sampleInvoice.issues,
+          confidences: sampleInvoice.confidences,
+          would_be_status: "needs_review",
+          has_errors: true,
+        });
+      }
+      if (url.endsWith("/api/invoices/inv-1")) {
+        return jsonResponse(sampleInvoice);
+      }
+      if (url.startsWith("/api/invoices")) {
+        return jsonResponse({
+          items: [
+            {
+              id: sampleInvoice.id,
+              filename: sampleInvoice.filename,
+              mime_type: sampleInvoice.mime_type,
+              page_count: 1,
+              status: "needs_review",
+              vendor_name: "Silverline Maintenance Co.",
+              invoice_number: "SMC-1904",
+              total: 290,
+              currency: "USD",
+              issue_count: 1,
+              error_count: 1,
+              model: "google/gemini-2.5-flash",
+              cost_usd: 0.00072,
+              created_at: sampleInvoice.created_at,
+              updated_at: sampleInvoice.updated_at,
+            },
+          ],
+          counts: { needs_review: 1, auto_approved: 0, approved: 0, rejected: 0, all: 1 },
+        });
+      }
+      return jsonResponse({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: /Review Queue/i }));
+    await userEvent.click(await screen.findByText("SMC-1904"));
+
+    const totalInput = await screen.findByLabelText(/^Total$/i);
+    await userEvent.clear(totalInput);
+    await userEvent.type(totalInput, "240");
+
+    // Second edit is resolved immediately with an error
+    await waitFor(() => expect(validateCall).toBeGreaterThanOrEqual(2));
+    // Now resolve the stale first response claiming no errors and let microtasks flush
+    resolveFirst(
+      jsonResponse({
+        issues: [],
+        confidences: sampleInvoice.confidences,
+        would_be_status: "auto_approved",
+        has_errors: false,
+      })
+    );
+    await new Promise((r) => setTimeout(r, 25));
+
+    expect(screen.getByRole("button", { name: /^Approve$/i })).toBeDisabled();
+  });
 });

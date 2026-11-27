@@ -69,12 +69,14 @@ export function fetchInvoice(id: string): Promise<InvoiceRecord> {
 
 export function validateInvoiceEdits(
   id: string,
-  data: InvoiceData
+  data: InvoiceData,
+  signal?: AbortSignal
 ): Promise<ValidateResponse> {
   return apiFetch(`/api/invoices/${encodeURIComponent(id)}/validate`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
+    signal,
   });
 }
 

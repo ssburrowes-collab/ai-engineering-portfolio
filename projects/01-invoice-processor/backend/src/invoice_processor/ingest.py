@@ -104,6 +104,8 @@ def ingest_invoice_bytes(
             raise IngestionError(400, f"Could not read PDF file: {exc}") from exc
 
         try:
+            if doc.is_encrypted:
+                raise IngestionError(400, "Encrypted PDF files are not supported.")
             page_count = doc.page_count
             if page_count == 0:
                 raise IngestionError(400, "PDF file has no pages.")
@@ -118,6 +120,10 @@ def ingest_invoice_bytes(
                 pix = doc.load_page(idx).get_pixmap(matrix=matrix, alpha=False)
                 pil_img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
                 pages.append(_normalize_image_to_png(pil_img))
+        except IngestionError:
+            raise
+        except Exception as exc:
+            raise IngestionError(400, f"Could not render PDF file: {exc}") from exc
         finally:
             doc.close()
 
@@ -132,7 +138,14 @@ def ingest_invoice_bytes(
         with Image.open(io.BytesIO(content)) as img:
             img.load()
             png_bytes = _normalize_image_to_png(img)
-    except (UnidentifiedImageError, OSError, ValueError) as exc:
+    except (
+        UnidentifiedImageError,
+        Image.DecompressionBombError,
+        OSError,
+        ValueError,
+        EOFError,
+        SyntaxError,
+    ) as exc:
         raise IngestionError(400, f"Could not decode image file: {exc}") from exc
 
     return IngestedDocument(
