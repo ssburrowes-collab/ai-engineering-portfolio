@@ -28,6 +28,7 @@ projects/*/frontend/dist/
 projects/01-invoice-processor/data/
 projects/02-document-assistant/data/
 projects/03-research-assistant/data/
+projects/04-voice-receptionist/data/
 pytest-of-*/
 
 # OS files

@@ -1,0 +1,20 @@
+[project]
+name = "voice-receptionist"
+version = "0.1.0"
+description = "Voice receptionist with browser Web Speech API, tool calling, SQLite calendar, and dialog evals"
+requires-python = ">=3.12"
+dependencies = [
+    "eval-harness",
+    "fastapi>=0.115,<1",
+    "uvicorn[standard]>=0.32,<1",
+    "pydantic>=2.9,<3",
+    "openai>=1.55,<2",
+    "python-dotenv>=1.0,<2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/voice_receptionist"]
