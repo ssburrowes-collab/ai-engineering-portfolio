@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "eval-harness",
     "invoice-processor",
+    "document-assistant",
 ]
 
 [tool.uv.workspace]
@@ -17,6 +18,7 @@ members = [
 [tool.uv.sources]
 eval-harness = { workspace = true }
 invoice-processor = { workspace = true }
+document-assistant = { workspace = true }
 
 [dependency-groups]
 dev = [

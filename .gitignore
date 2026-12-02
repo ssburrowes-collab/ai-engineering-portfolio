@@ -26,6 +26,7 @@ projects/*/frontend/dist/
 *.sqlite
 *.sqlite3
 projects/01-invoice-processor/data/
+projects/02-document-assistant/data/
 pytest-of-*/
 
 # OS files
