@@ -106,13 +106,13 @@ export default function App() {
 
       <main>
         <ErrorBoundary>
-          {tab === "console" && (
+          <div hidden={tab !== "console"}>
             <VoiceConsoleView
               models={models}
               defaultModel={defaultModel}
               onAfterTurn={loadAll}
             />
-          )}
+          </div>
           {tab === "appointments" && (
             <AppointmentsView
               appointments={appointments}

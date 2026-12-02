@@ -206,32 +206,36 @@ class ReceptionistStore:
         time_slot: str,
         service_type: str,
     ) -> AppointmentRecord:
-        code = f"HV-{uuid.uuid4().hex[:4].upper()}"
         now = datetime.now(timezone.utc).isoformat()
-        try:
-            with closing(self._connect()) as conn:
-                with conn:
-                    conn.execute(
-                        """
-                        INSERT INTO appointments (
-                            confirmation_code, patient_name, phone, date,
-                            time_slot, service_type, status, created_at
-                        ) VALUES (?, ?, ?, ?, ?, ?, 'booked', ?)
-                        """,
-                        (code, patient_name, phone, date, time_slot, service_type, now),
-                    )
-        except sqlite3.IntegrityError as exc:
-            raise SlotUnavailableError(f"Slot {date} {time_slot} is already booked.") from exc
-        return AppointmentRecord(
-            confirmation_code=code,
-            patient_name=patient_name,
-            phone=phone,
-            date=date,
-            time_slot=time_slot,
-            service_type=service_type,
-            status="booked",
-            created_at=now,
-        )
+        for _ in range(3):
+            code = f"HV-{uuid.uuid4().hex[:6].upper()}"
+            try:
+                with closing(self._connect()) as conn:
+                    with conn:
+                        conn.execute(
+                            """
+                            INSERT INTO appointments (
+                                confirmation_code, patient_name, phone, date,
+                                time_slot, service_type, status, created_at
+                            ) VALUES (?, ?, ?, ?, ?, ?, 'booked', ?)
+                            """,
+                            (code, patient_name, phone, date, time_slot, service_type, now),
+                        )
+                return AppointmentRecord(
+                    confirmation_code=code,
+                    patient_name=patient_name,
+                    phone=phone,
+                    date=date,
+                    time_slot=time_slot,
+                    service_type=service_type,
+                    status="booked",
+                    created_at=now,
+                )
+            except sqlite3.IntegrityError as exc:
+                if "confirmation_code" in str(exc):
+                    continue
+                raise SlotUnavailableError(f"Slot {date} {time_slot} is already booked.") from exc
+        raise RuntimeError("Failed to generate a unique confirmation code.")
 
     def reschedule_appointment(
         self, confirmation_code: str, new_date: str, new_time_slot: str

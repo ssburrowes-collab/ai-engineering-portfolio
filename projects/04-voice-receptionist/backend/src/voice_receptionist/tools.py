@@ -134,6 +134,11 @@ def _validate_weekday(date_str: str) -> tuple[bool, str]:
     return True, d.isoformat()
 
 
+def _arg_str(arguments: dict[str, Any], key: str, default: str = "") -> str:
+    val = arguments.get(key)
+    return default if val is None else str(val).strip()
+
+
 def execute_tool(
     store: ReceptionistStore,
     call_id: str,
@@ -141,7 +146,7 @@ def execute_tool(
     arguments: dict[str, Any],
 ) -> dict[str, Any]:
     if tool_name == "check_availability":
-        raw_date = str(arguments.get("date", "")).strip()
+        raw_date = _arg_str(arguments, "date")
         ok, msg_or_date = _validate_weekday(raw_date)
         if not ok:
             return {"ok": False, "error": msg_or_date, "open_slots": []}
@@ -150,11 +155,11 @@ def execute_tool(
         return {"ok": True, "date": msg_or_date, "open_slots": open_slots}
 
     if tool_name == "book_appointment":
-        patient_name = str(arguments.get("patient_name", "")).strip()
-        phone = str(arguments.get("phone", "")).strip()
-        raw_date = str(arguments.get("date", "")).strip()
-        time_slot = str(arguments.get("time_slot", "")).strip()
-        service_type = str(arguments.get("service_type", "checkup")).strip() or "checkup"
+        patient_name = _arg_str(arguments, "patient_name")
+        phone = _arg_str(arguments, "phone")
+        raw_date = _arg_str(arguments, "date")
+        time_slot = _arg_str(arguments, "time_slot")
+        service_type = _arg_str(arguments, "service_type", "checkup") or "checkup"
         if not patient_name or not phone:
             return {"ok": False, "error": "patient_name and phone are required."}
         ok, msg_or_date = _validate_weekday(raw_date)
@@ -178,9 +183,9 @@ def execute_tool(
         return {"ok": True, "appointment": appt.model_dump(mode="json")}
 
     if tool_name == "reschedule_appointment":
-        code = str(arguments.get("confirmation_code", "")).strip()
-        raw_date = str(arguments.get("new_date", "")).strip()
-        new_slot = str(arguments.get("new_time_slot", "")).strip()
+        code = _arg_str(arguments, "confirmation_code")
+        raw_date = _arg_str(arguments, "new_date")
+        new_slot = _arg_str(arguments, "new_time_slot")
         ok, msg_or_date = _validate_weekday(raw_date)
         if not ok:
             return {"ok": False, "error": msg_or_date}
@@ -195,16 +200,18 @@ def execute_tool(
         return {"ok": True, "appointment": appt.model_dump(mode="json")}
 
     if tool_name == "cancel_appointment":
-        code = str(arguments.get("confirmation_code", "")).strip()
+        code = _arg_str(arguments, "confirmation_code")
         appt = store.cancel_appointment(code)
         if appt is None:
             return {"ok": False, "error": f"Active appointment '{code}' not found."}
         return {"ok": True, "appointment": appt.model_dump(mode="json")}
 
     if tool_name == "lookup_clinic_faq":
-        topic = str(arguments.get("topic", "")).strip().lower()
+        topic = _arg_str(arguments, "topic").lower()
+        if not topic:
+            return {"ok": False, "error": "FAQ topic is required."}
         for key, answer in CLINIC_FAQ.items():
-            if key in topic or topic in key:
+            if key in topic or (len(topic) >= 4 and topic in key):
                 return {"ok": True, "topic": key, "answer": answer}
         if any(w in topic for w in ("cost", "price", "fee", "much")):
             return {"ok": True, "topic": "pricing", "answer": CLINIC_FAQ["pricing"]}
@@ -215,10 +222,10 @@ def execute_tool(
         return {"ok": False, "error": f"No FAQ entry found for '{topic}'."}
 
     if tool_name == "escalate_to_human":
-        caller_name = str(arguments.get("caller_name", "")).strip() or "Unknown caller"
-        callback_phone = str(arguments.get("callback_phone", "")).strip() or "Not provided"
-        reason = str(arguments.get("reason", "")).strip() or "Caller requested human assistance"
-        raw_urg = str(arguments.get("urgency", "medium")).strip().lower()
+        caller_name = _arg_str(arguments, "caller_name") or "Unknown caller"
+        callback_phone = _arg_str(arguments, "callback_phone") or "Not provided"
+        reason = _arg_str(arguments, "reason") or "Caller requested human assistance"
+        raw_urg = _arg_str(arguments, "urgency", "medium").lower()
         urgency = raw_urg if raw_urg in ("low", "medium", "urgent") else "medium"
         esc = store.create_escalation(
             call_id=call_id,

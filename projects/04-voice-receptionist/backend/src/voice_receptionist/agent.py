@@ -44,7 +44,7 @@ MAX_TOOL_CALLS_PER_TURN = 4
 
 _DATE_RE = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
 _TIME_RE = re.compile(r"\b([01]\d|2[0-3]):(00|30)\b")
-_CODE_RE = re.compile(r"\b(HV-[A-Z0-9]{4})\b", re.IGNORECASE)
+_CODE_RE = re.compile(r"\b(HV-[A-Z0-9]{4,8})\b", re.IGNORECASE)
 _PHONE_RE = re.compile(r"\b(\d{3}[-.\s]?\d{3}[-.\s]?\d{4})\b")
 
 
@@ -136,8 +136,8 @@ class MockReceptionist:
                 tool_calls=tcs,
             )
 
-        # Cancel
-        if "cancel" in lower:
+        # Cancel (but not "cancellation policy")
+        if "cancel" in lower and "policy" not in lower:
             code_m = _CODE_RE.search(user_text)
             if code_m:
                 args = {"confirmation_code": code_m.group(1).upper()}
@@ -171,16 +171,7 @@ class MockReceptionist:
                     )
                 return AgentTurnOutput(assistant_text=str(res.get("error", "Could not reschedule.")), tool_calls=tcs)
 
-        # FAQ
-        for topic in ("hours", "address", "parking", "insurance", "pricing", "cost", "price", "open", "where"):
-            if topic in lower:
-                args = {"topic": topic}
-                res = execute_tool(store, call_id, "lookup_clinic_faq", args)
-                tcs.append(ToolCallRecord(tool_name="lookup_clinic_faq", arguments=args, result=res))
-                if res.get("ok"):
-                    return AgentTurnOutput(assistant_text=str(res["answer"]), tool_calls=tcs)
-
-        # Book or check availability
+        # Book or check availability (check before generic "open" FAQ keyword)
         date_m = _DATE_RE.search(user_text)
         time_m = _TIME_RE.search(user_text)
         phone_m = _PHONE_RE.search(user_text)
@@ -217,6 +208,32 @@ class MockReceptionist:
                     tool_calls=tcs,
                 )
             return AgentTurnOutput(assistant_text=str(avail_res.get("error", "No slots available.")), tool_calls=tcs)
+
+        # FAQ (collect all matched topics, e.g. address + parking)
+        faq_answers: list[str] = []
+        seen_topics: set[str] = set()
+        for kw, topic_key in [
+            ("hours", "hours"),
+            ("open", "hours"),
+            ("address", "address"),
+            ("located", "address"),
+            ("where", "address"),
+            ("parking", "parking"),
+            ("insurance", "insurance"),
+            ("pricing", "pricing"),
+            ("cost", "pricing"),
+            ("price", "pricing"),
+            ("cancellation", "cancellation"),
+        ]:
+            if kw in lower and topic_key not in seen_topics:
+                seen_topics.add(topic_key)
+                args = {"topic": topic_key}
+                res = execute_tool(store, call_id, "lookup_clinic_faq", args)
+                tcs.append(ToolCallRecord(tool_name="lookup_clinic_faq", arguments=args, result=res))
+                if res.get("ok"):
+                    faq_answers.append(str(res["answer"]))
+        if faq_answers:
+            return AgentTurnOutput(assistant_text=" ".join(faq_answers), tool_calls=tcs)
 
         return AgentTurnOutput(
             assistant_text="I would be happy to help. Could you share your name, phone number, and preferred date and time?"
@@ -268,7 +285,8 @@ class OpenRouterReceptionist:
     ) -> AgentTurnOutput:
         if model not in MODEL_MAP:
             raise ReceptionistError(f"Unsupported model '{model}'. Allowed: {', '.join(MODEL_MAP)}.")
-        if max_cost_usd <= 0.0:
+        prior_cost = sum(t.cost_usd for t in history)
+        if max_cost_usd <= 0.0 or prior_cost >= max_cost_usd:
             return AgentTurnOutput(
                 assistant_text="I have reached the cost limit for this call.",
                 budget_exceeded=True,
@@ -343,13 +361,39 @@ class OpenRouterReceptionist:
                 }
             )
 
-            for tc in raw_tool_calls:
+            if prior_cost + total_cost >= max_cost_usd:
+                return AgentTurnOutput(
+                    assistant_text="I have reached the cost limit for this call.",
+                    tool_calls=tool_records,
+                    latency_ms=int((time.perf_counter() - started) * 1000),
+                    prompt_tokens=total_pt,
+                    completion_tokens=total_ct,
+                    cost_usd=total_cost,
+                    budget_exceeded=True,
+                )
+
+            remaining_tools = MAX_TOOL_CALLS_PER_TURN - len(tool_records)
+            if remaining_tools <= 0:
+                break
+
+            for tc in raw_tool_calls[:remaining_tools]:
                 try:
                     parsed_args = json.loads(tc.function.arguments or "{}")
                     if not isinstance(parsed_args, dict):
-                        parsed_args = {}
+                        raise json.JSONDecodeError("Expected JSON object", "", 0)
                 except json.JSONDecodeError:
-                    parsed_args = {}
+                    result = {"ok": False, "error": "Invalid tool arguments JSON."}
+                    tool_records.append(
+                        ToolCallRecord(tool_name=tc.function.name, arguments={}, result=result)
+                    )
+                    messages.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": tc.id,
+                            "content": json.dumps(result),
+                        }
+                    )
+                    continue
                 result = execute_tool(store, call_id, tc.function.name, parsed_args)
                 tool_records.append(
                     ToolCallRecord(tool_name=tc.function.name, arguments=parsed_args, result=result)
@@ -360,17 +404,6 @@ class OpenRouterReceptionist:
                         "tool_call_id": tc.id,
                         "content": json.dumps(result),
                     }
-                )
-
-            if total_cost >= max_cost_usd:
-                return AgentTurnOutput(
-                    assistant_text="I have reached the cost limit for this call.",
-                    tool_calls=tool_records,
-                    latency_ms=int((time.perf_counter() - started) * 1000),
-                    prompt_tokens=total_pt,
-                    completion_tokens=total_ct,
-                    cost_usd=total_cost,
-                    budget_exceeded=True,
                 )
 
         return AgentTurnOutput(

@@ -91,9 +91,10 @@ def score_dialog_outcome(expected: dict[str, Any], predicted: dict[str, Any]) ->
         + 0.20 * term_hits
         + 0.10 * voice_conciseness
     )
-    passed = score >= 0.80 and state_accuracy == 1.0 and tool_accuracy == 1.0
+    rounded_score = round(score, 4)
+    passed = rounded_score >= 0.80 and state_accuracy == 1.0 and tool_accuracy == 1.0
     return ScorerResult(
-        score=round(score, 4),
+        score=rounded_score,
         passed=passed,
         field_scores={
             "tool_accuracy": round(tool_accuracy, 4),
@@ -137,10 +138,11 @@ def run_receptionist_eval(
     cases = load_golden_scenarios(settings.dataset_dir)
     budget = settings.eval_max_cost_usd if max_cost_usd is None else max_cost_usd
 
+    if model not in MODEL_MAP:
+        raise ValueError(f"Unsupported model '{model}'. Allowed: {', '.join(MODEL_MAP)}.")
+
     agent: ReceptionistProtocol
     if mode == "live":
-        if model not in MODEL_MAP:
-            raise ValueError(f"Unsupported model '{model}'. Allowed: {', '.join(MODEL_MAP)}.")
         live_agent = OpenRouterReceptionist(
             api_key=settings.openrouter_api_key,
             prompts_dir=settings.prompts_dir,

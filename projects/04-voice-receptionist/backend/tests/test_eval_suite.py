@@ -49,6 +49,17 @@ def test_score_dialog_outcome_booking_and_escalation() -> None:
     assert res.score == pytest.approx(1.0)
     assert res.passed is True
 
+    # IEEE-754 float boundary: 0.35 + 0.35 + 0.0 + 0.10 == 0.80 must pass
+    pred_boundary = {
+        "tools_called": ["book_appointment"],
+        "booked_count": 1,
+        "escalation_count": 0,
+        "final_reply": "Your appointment is confirmed for December seventh at nine.",
+    }
+    res_b = score_dialog_outcome(expected, pred_boundary)
+    assert res_b.score == pytest.approx(0.8)
+    assert res_b.passed is True
+
 
 def test_run_receptionist_eval_mock_persists_run(tmp_path: Path) -> None:
     gen = _load_generator()
@@ -65,6 +76,7 @@ def test_run_receptionist_eval_mock_persists_run(tmp_path: Path) -> None:
     )
     report = run_receptionist_eval(settings, model="openai/gpt-4o-mini", mode="mock")
     assert report.summary.case_count == 12
+    assert report.summary.passed_count == 12
     assert report.summary.total_cost_usd == 0.0
     assert "mean_tool_accuracy" in report.summary.extra_metrics
     assert len(EvalStore(settings.db_path).list_runs()) == 1

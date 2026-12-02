@@ -25,11 +25,11 @@ export const EvalDashboardView: React.FC<Props> = ({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (models.length > 0 && !models.some((m) => m.id === defaultModel)) {
-      setModel(models[0].id);
-    } else if (defaultModel) {
-      setModel(defaultModel);
-    }
+    if (models.length === 0) return;
+    setModel((cur) => {
+      if (models.some((m) => m.id === cur)) return cur;
+      return models.some((m) => m.id === defaultModel) ? defaultModel : models[0].id;
+    });
   }, [defaultModel, models]);
 
   useEffect(() => {

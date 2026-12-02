@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from voice_receptionist.agent import (
+    MODEL_MAP,
     SUPPORTED_CHAT_MODELS,
     MockReceptionist,
     OpenRouterReceptionist,
@@ -76,6 +77,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def post_turn(req: TurnRequest) -> dict[str, Any]:
         agent = _get_agent(cfg)
         model = req.model or cfg.default_model
+        if model not in MODEL_MAP:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported model '{model}'. Allowed: {', '.join(MODEL_MAP)}.",
+            )
         try:
             turn = handle_turn(
                 store=store,

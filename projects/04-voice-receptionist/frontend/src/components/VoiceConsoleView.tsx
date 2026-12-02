@@ -34,14 +34,33 @@ export const VoiceConsoleView: React.FC<Props> = ({ models, defaultModel, onAfte
   const [speakEnabled, setSpeakEnabled] = useState(true);
   const [listening, setListening] = useState(false);
   const recRef = useRef<SpeechRecInstance | null>(null);
+  const inFlightRef = useRef(false);
+  const submitRef = useRef<(text: string) => Promise<void>>(async () => {});
 
   useEffect(() => {
-    if (models.length > 0 && !models.some((m) => m.id === defaultModel)) {
-      setModel(models[0].id);
-    } else if (defaultModel) {
-      setModel(defaultModel);
-    }
+    if (models.length === 0) return;
+    setModel((cur) => {
+      if (models.some((m) => m.id === cur)) return cur;
+      return models.some((m) => m.id === defaultModel) ? defaultModel : models[0].id;
+    });
   }, [defaultModel, models]);
+
+  useEffect(() => {
+    return () => {
+      try {
+        recRef.current?.stop();
+      } catch {
+        // ignore
+      }
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, []);
 
   const speakText = (text: string) => {
     if (!speakEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
@@ -57,7 +76,8 @@ export const VoiceConsoleView: React.FC<Props> = ({ models, defaultModel, onAfte
 
   const submitMessage = async (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed || inFlightRef.current) return;
+    inFlightRef.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -74,9 +94,11 @@ export const VoiceConsoleView: React.FC<Props> = ({ models, defaultModel, onAfte
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to send message");
     } finally {
+      inFlightRef.current = false;
       setBusy(false);
     }
   };
+  submitRef.current = submitMessage;
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,14 +129,22 @@ export const VoiceConsoleView: React.FC<Props> = ({ models, defaultModel, onAfte
       const transcript = event.results?.[0]?.[0]?.transcript || "";
       if (transcript) {
         setInputText(transcript);
-        void submitMessage(transcript);
+        void submitRef.current(transcript);
       }
     };
-    rec.onerror = () => setListening(false);
+    rec.onerror = () => {
+      setListening(false);
+      setError("Microphone recognition failed. Check mic permissions or type below.");
+    };
     rec.onend = () => setListening(false);
     recRef.current = rec;
-    setListening(true);
-    rec.start();
+    try {
+      setListening(true);
+      rec.start();
+    } catch {
+      setListening(false);
+      setError("Could not start microphone recognition.");
+    }
   };
 
   const allTools = turns.flatMap((t) => t.tool_calls);

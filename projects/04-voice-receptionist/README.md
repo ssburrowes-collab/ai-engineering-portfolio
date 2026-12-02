@@ -14,10 +14,10 @@ Measured on `receptionist-golden-v1` (12 multi-turn caller scenarios):
 
 | Model | Passed | Mean score | Tool accuracy | State accuracy | Escalation accuracy | Voice conciseness | P50 latency | Cost (USD) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `openai/gpt-4o-mini` | 8/12 (66.7%) | 0.933 | 1.000 | 1.000 | 1.000 | 1.000 | 2722 ms | $0.0036 |
-| `google/gemini-2.5-flash-lite` | 4/12 (33.3%) | 0.638 | 0.889 | 1.000 | 1.000 | 1.000 | 934 ms | $0.0018 |
+| `openai/gpt-4o-mini` | 12/12 (100.0%) | 0.983 | 1.000 | 1.000 | 1.000 | 1.000 | 2572 ms | $0.0037 |
+| `google/gemini-2.5-flash-lite` | 7/12 (58.3%) | 0.588 | 0.875 | 1.000 | 1.000 | 1.000 | 1166 ms | $0.0016 |
 
-`openai/gpt-4o-mini` achieved 100.0% tool, state, and escalation accuracy (`+0.296` mean score over `gemini-2.5-flash-lite`), while `gemini-2.5-flash-lite` was 2.9x faster (`934 ms` vs `2722 ms`) at half the cost.
+`openai/gpt-4o-mini` achieved 12/12 (100.0%) with 1.000 tool, state, and escalation accuracy (`+0.396` mean score over `gemini-2.5-flash-lite`), while `gemini-2.5-flash-lite` was 2.2x faster (`1166 ms` vs `2572 ms`) at less than half the cost.
 
 ## Run locally
 
