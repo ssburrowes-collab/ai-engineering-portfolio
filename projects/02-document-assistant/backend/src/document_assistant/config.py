@@ -45,7 +45,7 @@ def load_settings(repo_root: Path | None = None) -> Settings:
 
     return Settings(
         openrouter_api_key=os.getenv("OPENROUTER_API_KEY", "").strip(),
-        default_model=os.getenv("OPENROUTER_DEFAULT_MODEL", "google/gemini-2.5-flash").strip(),
+        default_model=os.getenv("OPENROUTER_DEFAULT_MODEL", "openai/gpt-4o-mini").strip(),
         embedding_model=os.getenv("OPENROUTER_EMBEDDING_MODEL", "openai/text-embedding-3-small").strip(),
         db_path=db_path,
         uploads_dir=project_dir / "data" / "uploads",

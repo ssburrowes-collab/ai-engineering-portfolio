@@ -63,9 +63,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             max_cost_usd=args.max_cost_usd,
         )
         s = report.summary
+        pass_rate = (s.passed_count / s.case_count) if s.case_count else 0.0
         print(
             f"Run {s.run_id} | model={s.model} | cases={s.case_count} | "
-            f"pass_rate={s.pass_rate:.1%} | mean_score={s.mean_score:.3f} | "
+            f"passed={s.passed_count}/{s.case_count} ({pass_rate:.1%}) | "
+            f"mean_score={s.mean_score:.3f} | "
             f"p50={s.p50_latency_ms:.0f}ms | cost=${s.total_cost_usd:.4f} | "
             f"aborted_by_budget={s.aborted_by_budget}"
         )

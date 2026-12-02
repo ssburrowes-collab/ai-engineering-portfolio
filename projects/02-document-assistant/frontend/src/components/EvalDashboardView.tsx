@@ -139,7 +139,7 @@ export const EvalDashboardView: React.FC<Props> = ({
                   <td>{r.run_id}</td>
                   <td>{r.model}</td>
                   <td>{r.mode}</td>
-                  <td>{fmtPct(r.pass_rate)}</td>
+                  <td>{fmtPct(r.case_count ? r.passed_count / r.case_count : 0)}</td>
                   <td>{fmtNum(r.mean_score, 3)}</td>
                   <td>{fmtNum(r.extra_metrics?.mean_recall_at_k, 3)}</td>
                   <td>{fmtNum(r.extra_metrics?.mean_mrr, 3)}</td>

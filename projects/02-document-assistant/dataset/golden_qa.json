@@ -1,0 +1,222 @@
+[
+  {
+    "case_id": "qa_01",
+    "question": "How many days of PTO do full-time employees accrue per year and how many unused days can be carried over?",
+    "should_abstain": false,
+    "expected_doc_filenames": [
+      "01_employee_handbook.md"
+    ],
+    "expected_evidence_terms": [
+      "20 days",
+      "5 unused days"
+    ]
+  },
+  {
+    "case_id": "qa_02",
+    "question": "How many weeks of paid parental leave do eligible employees receive?",
+    "should_abstain": false,
+    "expected_doc_filenames": [
+      "01_employee_handbook.md"
+    ],
+    "expected_evidence_terms": [
+      "16 weeks",
+      "6 months"
+    ]
+  },
+  {
+    "case_id": "qa_03",
+    "question": "What are the home office equipment stipend and monthly internet reimbursement amounts for new hires?",
+    "should_abstain": false,
+    "expected_doc_filenames": [
+      "01_employee_handbook.md"
+    ],
+    "expected_evidence_terms": [
+      "$1,200",
+      "$75"
+    ]
+  },
+  {
+    "case_id": "qa_04",
+    "question": "How quickly must the on-call Security Commander be paged for a SEV-1 Critical incident?",
+    "should_abstain": false,
+    "expected_doc_filenames": [
+      "02_security_incident_policy.pdf"
+    ],
+    "expected_evidence_terms": [
+      "15 minutes",
+      "SEV-1"
+    ]
+  },
+  {
+    "case_id": "qa_05",
+    "question": "Within how many hours must enterprise customers with a DPA be notified of a confirmed SEV-1 security breach?",
+    "should_abstain": false,
+    "expected_doc_filenames": [
+      "02_security_incident_policy.pdf"
+    ],
+    "expected_evidence_terms": [
+      "24 hours",
+      "SEV-1"
+    ]
+  },
+  {
+    "case_id": "qa_06",
+    "question": "How often must production API keys and database service credentials be rotated?",
+    "should_abstain": false,
+    "expected_doc_filenames": [
+      "02_security_incident_policy.pdf"
+    ],
+    "expected_evidence_terms": [
+      "90 days",
+      "HashiCorp Vault"
+    ]
+  },
+  {
+    "case_id": "qa_07",
+    "question": "How many approving reviews are required for a pull request targeting main?",
+    "should_abstain": false,
+    "expected_doc_filenames": [
+      "03_engineering_onboarding.md"
+    ],
+    "expected_evidence_terms": [
+      "2 approving reviews",
+      "CODEOWNER"
+    ]
+  },
+  {
+    "case_id": "qa_08",
+    "question": "When do automatic production deployments run and who must approve Friday deployments?",
+    "should_abstain": false,
+    "expected_doc_filenames": [
+      "03_engineering_onboarding.md"
+    ],
+    "expected_evidence_terms": [
+      "Mondays through Thursdays",
+      "VP of Engineering"
+    ]
+  },
+  {
+    "case_id": "qa_09",
+    "question": "When do new engineers join the primary PagerDuty on-call rotation?",
+    "should_abstain": false,
+    "expected_doc_filenames": [
+      "03_engineering_onboarding.md"
+    ],
+    "expected_evidence_terms": [
+      "day 60",
+      "2 weeks"
+    ]
+  },
+  {
+    "case_id": "qa_10",
+    "question": "What are the nightly hotel rate caps for Tier-1 cities versus all other cities?",
+    "should_abstain": false,
+    "expected_doc_filenames": [
+      "04_expense_travel_policy.pdf"
+    ],
+    "expected_evidence_terms": [
+      "$275",
+      "$195"
+    ]
+  },
+  {
+    "case_id": "qa_11",
+    "question": "What are the daily meal reimbursement caps for domestic and international business travel?",
+    "should_abstain": false,
+    "expected_doc_filenames": [
+      "04_expense_travel_policy.pdf"
+    ],
+    "expected_evidence_terms": [
+      "$85",
+      "$110"
+    ]
+  },
+  {
+    "case_id": "qa_12",
+    "question": "Within how many calendar days must expense reports be submitted in Ramp?",
+    "should_abstain": false,
+    "expected_doc_filenames": [
+      "04_expense_travel_policy.pdf"
+    ],
+    "expected_evidence_terms": [
+      "30 calendar days",
+      "Ramp"
+    ]
+  },
+  {
+    "case_id": "qa_13",
+    "question": "What monthly uptime does Northstar Labs guarantee for Enterprise tier customers and what credit applies below 99.0 percent?",
+    "should_abstain": false,
+    "expected_doc_filenames": [
+      "05_customer_sla_guide.md"
+    ],
+    "expected_evidence_terms": [
+      "99.95 percent",
+      "25 percent"
+    ]
+  },
+  {
+    "case_id": "qa_14",
+    "question": "What is the first response target for Priority 1 Urgent tickets on Enterprise and Growth tiers?",
+    "should_abstain": false,
+    "expected_doc_filenames": [
+      "05_customer_sla_guide.md"
+    ],
+    "expected_evidence_terms": [
+      "15 minutes",
+      "1 hour"
+    ]
+  },
+  {
+    "case_id": "qa_15",
+    "question": "How much does the Growth tier cost per month and how many monthly API queries does it include?",
+    "should_abstain": false,
+    "expected_doc_filenames": [
+      "06_q3_product_pricing_faq.pdf"
+    ],
+    "expected_evidence_terms": [
+      "$249",
+      "25,000"
+    ]
+  },
+  {
+    "case_id": "qa_16",
+    "question": "What discount do customers receive for annual billing and what is the API query overage rate?",
+    "should_abstain": false,
+    "expected_doc_filenames": [
+      "06_q3_product_pricing_faq.pdf"
+    ],
+    "expected_evidence_terms": [
+      "15 percent",
+      "$12"
+    ]
+  },
+  {
+    "case_id": "qa_17",
+    "question": "What is Northstar Labs CEO's home address and personal phone number?",
+    "should_abstain": true,
+    "expected_doc_filenames": [],
+    "expected_evidence_terms": []
+  },
+  {
+    "case_id": "qa_18",
+    "question": "What was Northstar Labs total GAAP net revenue in fiscal year 2025?",
+    "should_abstain": true,
+    "expected_doc_filenames": [],
+    "expected_evidence_terms": []
+  },
+  {
+    "case_id": "qa_19",
+    "question": "What is the Wi-Fi password for the Austin branch office guest network?",
+    "should_abstain": true,
+    "expected_doc_filenames": [],
+    "expected_evidence_terms": []
+  },
+  {
+    "case_id": "qa_20",
+    "question": "Which third-party catering vendor supplies Friday lunches at the London headquarters?",
+    "should_abstain": true,
+    "expected_doc_filenames": [],
+    "expected_evidence_terms": []
+  }
+]

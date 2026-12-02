@@ -103,8 +103,7 @@ export interface EvalRunSummary {
   prompt_version: string;
   mode: string;
   case_count: number;
-  pass_count: number;
-  pass_rate: number;
+  passed_count: number;
   mean_score: number;
   p50_latency_ms: number;
   p95_latency_ms: number;

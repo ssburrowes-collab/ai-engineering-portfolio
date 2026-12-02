@@ -196,7 +196,7 @@ def run_rag_eval(
     if mode == "live":
         embedder = OpenRouterEmbedder(
             api_key=settings.openrouter_api_key,
-            model=settings.embedding_model,
+            model_name=settings.embedding_model,
         )
         generator = OpenRouterGenerator(
             api_key=settings.openrouter_api_key,

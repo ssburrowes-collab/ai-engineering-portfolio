@@ -1,0 +1,43 @@
+{
+  "corpus_name": "northstar-company-corpus-v1",
+  "seed": 42,
+  "documents": [
+    {
+      "filename": "01_employee_handbook.md",
+      "title": "Northstar Labs Employee Handbook and PTO Policy",
+      "format": "md",
+      "file_path": "docs/01_employee_handbook.md"
+    },
+    {
+      "filename": "02_security_incident_policy.pdf",
+      "title": "Northstar Labs Information Security and Incident Response Policy",
+      "format": "pdf",
+      "file_path": "docs/02_security_incident_policy.pdf"
+    },
+    {
+      "filename": "03_engineering_onboarding.md",
+      "title": "Northstar Labs Engineering Onboarding Runbook",
+      "format": "md",
+      "file_path": "docs/03_engineering_onboarding.md"
+    },
+    {
+      "filename": "04_expense_travel_policy.pdf",
+      "title": "Northstar Labs Expense and Business Travel Policy",
+      "format": "pdf",
+      "file_path": "docs/04_expense_travel_policy.pdf"
+    },
+    {
+      "filename": "05_customer_sla_guide.md",
+      "title": "Northstar Labs Customer SLA and Support Guide",
+      "format": "md",
+      "file_path": "docs/05_customer_sla_guide.md"
+    },
+    {
+      "filename": "06_q3_product_pricing_faq.pdf",
+      "title": "Northstar Labs Q3 Product and Pricing FAQ",
+      "format": "pdf",
+      "file_path": "docs/06_q3_product_pricing_faq.pdf"
+    }
+  ],
+  "golden_qa_path": "golden_qa.json"
+}

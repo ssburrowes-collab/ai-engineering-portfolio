@@ -6,12 +6,14 @@ Full-stack AI applications backed by a shared evaluation harness, deterministic 
 
 - `packages/eval_harness/`: Reusable Python evaluation package (`eval_harness`) providing generic `EvalCase` / `EvalRunReport` contracts, p50 and p95 latency tracking, token and USD cost accounting, per-run `max_cost_usd` budget caps, SQLite run persistence, and baseline vs candidate diff reports.
 - `projects/01-invoice-processor/`: Build 1. Full-stack AI invoice processor (FastAPI, Pydantic v2, `pymupdf`, `Pillow`, OpenRouter multimodal models, SQLite, React + Vite + TypeScript) with deterministic math, tax-rate, and date checks, split-pane human review queue, and a 17-case synthetic golden evaluation dataset.
+- `projects/02-document-assistant/`: Build 2. Local-first Hybrid RAG document assistant (SQLite FTS5 BM25 + OpenRouter `openai/text-embedding-3-small` vectors + Reciprocal Rank Fusion, FastAPI, React + Vite + TypeScript) with grounded citation verification, abstention gating, and a 20-question golden QA evaluation suite.
 
 ## Projects
 
-| Project | Stack | Status | Benchmark highlight |
+| Project | Stack | Status | Benchmark summary |
 | --- | --- | --- | --- |
 | [01-invoice-processor](projects/01-invoice-processor/README.md) | Python, FastAPI, OpenRouter, SQLite, React, TypeScript | Complete | `google/gemini-2.5-flash`: 17/17 passed, 0.9954 mean score, 100.0% routing accuracy, $0.01503 per 17-invoice run |
+| [02-document-assistant](projects/02-document-assistant/README.md) | Python, FastAPI, SQLite FTS5, OpenRouter, React, TypeScript | Complete | `openai/gpt-4o-mini` (`rag-golden-v1`, 20 QA): Recall@5 1.000, MRR 1.000, Abstention 1.000, mean score 0.921-0.934 across `bm25`/`vector`/`hybrid`, $0.0037-$0.0038 per run |
 
 ## Quick start (Project 1)
 

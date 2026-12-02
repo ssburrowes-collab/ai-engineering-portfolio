@@ -21,7 +21,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("documents");
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [models, setModels] = useState<ModelInfo[]>([]);
-  const [defaultModel, setDefaultModel] = useState("google/gemini-2.5-flash");
+  const [defaultModel, setDefaultModel] = useState("openai/gpt-4o-mini");
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [evalRuns, setEvalRuns] = useState<EvalRunSummary[]>([]);
 

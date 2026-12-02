@@ -21,16 +21,16 @@ from document_assistant.retriever import RetrievalResult, should_pre_abstain
 
 SUPPORTED_CHAT_MODELS: list[ModelInfo] = [
     ModelInfo(
-        id="google/gemini-2.5-flash",
-        label="Gemini 2.5 Flash",
-        prompt_per_1m_usd=0.30,
-        completion_per_1m_usd=2.50,
-    ),
-    ModelInfo(
         id="openai/gpt-4o-mini",
         label="GPT-4o Mini",
         prompt_per_1m_usd=0.15,
         completion_per_1m_usd=0.60,
+    ),
+    ModelInfo(
+        id="google/gemini-2.5-flash",
+        label="Gemini 2.5 Flash",
+        prompt_per_1m_usd=0.30,
+        completion_per_1m_usd=2.50,
     ),
     ModelInfo(
         id="google/gemini-2.5-flash-lite",

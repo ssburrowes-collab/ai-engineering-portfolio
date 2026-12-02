@@ -58,7 +58,7 @@ def _get_embedder(settings: Settings) -> EmbedderProtocol:
     if settings.openrouter_api_key:
         return OpenRouterEmbedder(
             api_key=settings.openrouter_api_key,
-            model=settings.embedding_model,
+            model_name=settings.embedding_model,
         )
     return MockEmbedder()
 
