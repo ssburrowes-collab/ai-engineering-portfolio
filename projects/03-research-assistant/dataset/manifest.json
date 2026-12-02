@@ -1,0 +1,67 @@
+{
+  "corpus_name": "research-golden-corpus-v1",
+  "seed": 42,
+  "articles": [
+    {
+      "source_id": "src_01",
+      "title": "Utility-Scale LFP Grid Storage Performance",
+      "url": "https://corpus.local/lfp-grid-storage",
+      "file_path": "articles/01_lfp_grid_storage.md"
+    },
+    {
+      "source_id": "src_02",
+      "title": "2025 Grid Battery Pack Economics",
+      "url": "https://corpus.local/battery-pack-economics",
+      "file_path": "articles/02_battery_pack_economics.md"
+    },
+    {
+      "source_id": "src_03",
+      "title": "Hybrid RAG: BM25 and Dense Vector Fusion",
+      "url": "https://corpus.local/hybrid-rag-retrieval",
+      "file_path": "articles/03_hybrid_rag_retrieval.md"
+    },
+    {
+      "source_id": "src_04",
+      "title": "Citation Verification and Abstention in Enterprise RAG",
+      "url": "https://corpus.local/rag-abstention-citations",
+      "file_path": "articles/04_rag_abstention_citations.md"
+    },
+    {
+      "source_id": "src_05",
+      "title": "Small Language Models and 4-Bit Quantization",
+      "url": "https://corpus.local/small-language-models",
+      "file_path": "articles/05_small_language_models_edge.md"
+    },
+    {
+      "source_id": "src_06",
+      "title": "Automated LLM Evaluation Harnesses and Regression Gates",
+      "url": "https://corpus.local/llm-eval-harnesses",
+      "file_path": "articles/06_llm_eval_harnesses.md"
+    },
+    {
+      "source_id": "src_07",
+      "title": "SQLite WAL Mode vs PostgreSQL for Local-First Apps",
+      "url": "https://corpus.local/sqlite-wal-vs-postgres",
+      "file_path": "articles/07_postgres_vs_sqlite_local.md"
+    },
+    {
+      "source_id": "src_08",
+      "title": "Security Guardrails for Web-Browsing AI Agents",
+      "url": "https://corpus.local/agentic-guardrails-ssrf",
+      "file_path": "articles/08_agentic_guardrails_ssrf.md"
+    },
+    {
+      "source_id": "src_09",
+      "title": "Strict JSON Schema Structured Outputs in LLM APIs",
+      "url": "https://corpus.local/structured-outputs-json-schema",
+      "file_path": "articles/09_structured_outputs_json_schema.md"
+    },
+    {
+      "source_id": "src_10",
+      "title": "Prompt Caching and Cost Reduction for Multi-Step Agents",
+      "url": "https://corpus.local/prompt-caching-latency",
+      "file_path": "articles/10_prompt_caching_latency.md"
+    }
+  ],
+  "golden_topics_path": "golden_topics.json"
+}

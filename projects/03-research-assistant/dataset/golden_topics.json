@@ -1,0 +1,140 @@
+[
+  {
+    "case_id": "res_01",
+    "topic": "Utility-scale LFP battery grid storage performance and pack economics",
+    "expect_insufficient_evidence": false,
+    "expected_source_ids": [
+      "src_01",
+      "src_02"
+    ],
+    "expected_facts": [
+      "40 percent",
+      "$115"
+    ]
+  },
+  {
+    "case_id": "res_02",
+    "topic": "Hybrid RAG retrieval with BM25, dense vectors, and citation verification",
+    "expect_insufficient_evidence": false,
+    "expected_source_ids": [
+      "src_03",
+      "src_04"
+    ],
+    "expected_facts": [
+      "k=60",
+      "92 percent"
+    ]
+  },
+  {
+    "case_id": "res_03",
+    "topic": "4-bit GGUF quantization for small language models on consumer laptops",
+    "expect_insufficient_evidence": false,
+    "expected_source_ids": [
+      "src_05"
+    ],
+    "expected_facts": [
+      "72 percent",
+      "38 tokens"
+    ]
+  },
+  {
+    "case_id": "res_04",
+    "topic": "Automated LLM evaluation harnesses, latency tracking, and cost caps",
+    "expect_insufficient_evidence": false,
+    "expected_source_ids": [
+      "src_06"
+    ],
+    "expected_facts": [
+      "p95",
+      "cost caps"
+    ]
+  },
+  {
+    "case_id": "res_05",
+    "topic": "SQLite WAL mode versus PostgreSQL pgvector for local-first applications",
+    "expect_insufficient_evidence": false,
+    "expected_source_ids": [
+      "src_07"
+    ],
+    "expected_facts": [
+      "100,000",
+      "500 writes"
+    ]
+  },
+  {
+    "case_id": "res_06",
+    "topic": "SSRF security guardrails and loop bounds for web-fetching AI agents",
+    "expect_insufficient_evidence": false,
+    "expected_source_ids": [
+      "src_08"
+    ],
+    "expected_facts": [
+      "169.254.169.254",
+      "max_cost_usd"
+    ]
+  },
+  {
+    "case_id": "res_07",
+    "topic": "Strict JSON schema structured outputs and Pydantic validation in LLM APIs",
+    "expect_insufficient_evidence": false,
+    "expected_source_ids": [
+      "src_09"
+    ],
+    "expected_facts": [
+      "99.8 percent",
+      "Pydantic"
+    ]
+  },
+  {
+    "case_id": "res_08",
+    "topic": "Prompt caching for multi-step AI agents: cost and TTFT impact",
+    "expect_insufficient_evidence": false,
+    "expected_source_ids": [
+      "src_10"
+    ],
+    "expected_facts": [
+      "75 percent",
+      "45 percent"
+    ]
+  },
+  {
+    "case_id": "res_09",
+    "topic": "Reducing RAG hallucination and token waste with abstention floors and evaluation harnesses",
+    "expect_insufficient_evidence": false,
+    "expected_source_ids": [
+      "src_04",
+      "src_06"
+    ],
+    "expected_facts": [
+      "0.25",
+      "18 percent"
+    ]
+  },
+  {
+    "case_id": "res_10",
+    "topic": "Controlling multi-step agent costs with guardrails and prompt caching",
+    "expect_insufficient_evidence": false,
+    "expected_source_ids": [
+      "src_08",
+      "src_10"
+    ],
+    "expected_facts": [
+      "max_cost_usd",
+      "prefix caching"
+    ]
+  },
+  {
+    "case_id": "res_11",
+    "topic": "Medieval European cathedral flying buttress masonry techniques",
+    "expect_insufficient_evidence": true,
+    "expected_source_ids": [],
+    "expected_facts": []
+  },
+  {
+    "case_id": "res_12",
+    "topic": "Deep-sea hydrothermal vent tubeworm reproductive biology",
+    "expect_insufficient_evidence": true,
+    "expected_source_ids": [],
+    "expected_facts": []
+  }
+]
