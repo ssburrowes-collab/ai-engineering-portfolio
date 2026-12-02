@@ -8,6 +8,7 @@ Full-stack AI applications backed by a shared evaluation harness, deterministic 
 - `projects/01-invoice-processor/`: Build 1. Full-stack AI invoice processor (FastAPI, Pydantic v2, `pymupdf`, `Pillow`, OpenRouter multimodal models, SQLite, React + Vite + TypeScript) with deterministic math, tax-rate, and date checks, split-pane human review queue, and a 17-case synthetic golden evaluation dataset.
 - `projects/02-document-assistant/`: Build 2. Local-first Hybrid RAG document assistant (SQLite FTS5 BM25 + OpenRouter `openai/text-embedding-3-small` vectors + Reciprocal Rank Fusion, FastAPI, React + Vite + TypeScript) with grounded citation verification, abstention gating, and a 20-question golden QA evaluation suite.
 - `projects/03-research-assistant/`: Build 3. Deterministic state-machine research assistant (`plan -> search -> fetch -> synthesize -> verify`, DuckDuckGo/Wikipedia + offline corpus, SSRF-safe fetcher, SQLite traces, FastAPI, React + Vite + TypeScript) with citation verification, budget caps, and a 12-topic golden research evaluation suite.
+- `projects/04-voice-receptionist/`: Build 4. Local-first voice receptionist (browser Web Speech API STT/TTS + text fallback, FastAPI function calling, SQLite calendar with double-booking prevention, human escalation tickets, React + Vite + TypeScript) with a 12-scenario multi-turn evaluation suite.
 
 ## Projects
 
@@ -16,6 +17,7 @@ Full-stack AI applications backed by a shared evaluation harness, deterministic 
 | [01-invoice-processor](projects/01-invoice-processor/README.md) | Python, FastAPI, OpenRouter, SQLite, React, TypeScript | Complete | `google/gemini-2.5-flash`: 17/17 passed, 0.9954 mean score, 100.0% routing accuracy, $0.01503 per 17-invoice run |
 | [02-document-assistant](projects/02-document-assistant/README.md) | Python, FastAPI, SQLite FTS5, OpenRouter, React, TypeScript | Complete | `openai/gpt-4o-mini` (`rag-golden-v1`, 20 QA): 20/20 passed (100.0%), Recall@5 1.000, MRR 1.000, Citation validity 1.000, Abstention 1.000, mean score 0.981-0.988 across `bm25`/`vector`/`hybrid`, $0.0040-$0.0042 per run |
 | [03-research-assistant](projects/03-research-assistant/README.md) | Python, FastAPI, SQLite, OpenRouter, React, TypeScript | Complete | `openai/gpt-4o-mini` (`research-golden-v1`, 12 topics): `deep` 12/12 passed (100.0%, 0.985 mean score, $0.0038) vs `shallow` 11/12 (91.7%, 0.917 mean score, $0.0027) |
+| [04-voice-receptionist](projects/04-voice-receptionist/README.md) | Python, FastAPI, SQLite, OpenRouter, Web Speech API, React, TypeScript | Complete | `receptionist-golden-v1` (12 scenarios): `openai/gpt-4o-mini` 0.933 mean score (1.000 tool/state/escalation acc, 2722 ms, $0.0036) vs `google/gemini-2.5-flash-lite` 0.638 (934 ms, $0.0018) |
 
 ## Quick start (Project 1)
 

@@ -1,0 +1,6 @@
+{
+  "suite_name": "receptionist-golden-v1",
+  "seed": 42,
+  "scenario_count": 12,
+  "scenarios_path": "golden_scenarios.json"
+}
