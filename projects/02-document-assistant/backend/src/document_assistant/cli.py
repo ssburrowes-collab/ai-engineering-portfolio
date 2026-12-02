@@ -79,7 +79,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             base = store.get_run(args.baseline)
             cand = store.get_run(args.candidate)
         else:
-            runs = store.list_runs(suite_name=SUITE_NAME, limit=max(2, args.latest))
+            runs = store.list_runs(suite_name=SUITE_NAME)[: max(2, args.latest)]
             if len(runs) < 2:
                 print("Need at least 2 eval runs to compare.", file=sys.stderr)
                 return 1
@@ -90,10 +90,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         diff = compare_runs(base, cand)
         print(
-            f"Baseline {diff.baseline_run_id} -> Candidate {diff.candidate_run_id} | "
-            f"delta_score={diff.delta_mean_score:+.3f} | "
-            f"delta_pass_rate={diff.delta_pass_rate:+.1%} | "
-            f"delta_cost=${diff.delta_cost_usd:+.4f}"
+            f"Baseline {diff.baseline.run_id} -> Candidate {diff.candidate.run_id} | "
+            f"score_delta={diff.score_delta:+.3f} | "
+            f"p50_delta={diff.latency_p50_delta_ms:+d}ms | "
+            f"cost_delta=${diff.cost_delta_usd:+.4f}"
         )
         return 0
 
