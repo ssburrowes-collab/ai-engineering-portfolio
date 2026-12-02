@@ -7,7 +7,7 @@ import json
 import re
 from pathlib import Path
 from typing import Protocol
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 import httpx
 
@@ -41,6 +41,8 @@ def _clean_inline(raw: str) -> str:
 
 
 def _unwrap_ddg_url(href: str) -> str:
+    if href.startswith("//"):
+        href = "https:" + href
     parsed = urlparse(href)
     if (not parsed.netloc or "duckduckgo.com" in parsed.netloc) and parsed.path.startswith("/l/"):
         qs = parse_qs(parsed.query)
@@ -153,13 +155,18 @@ class WebSearcher:
         self.timeout_s = timeout_s
 
     def search(self, query: str, max_results: int = 4) -> list[SearchHit]:
-        headers = {"User-Agent": "Mozilla/5.0 (compatible; ResearchAssistantBot/0.1)"}
+        browser_headers = {
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            )
+        }
         try:
             with httpx.Client(timeout=self.timeout_s, follow_redirects=True) as client:
                 resp = client.post(
                     "https://html.duckduckgo.com/html/",
                     data={"q": query},
-                    headers=headers,
+                    headers=browser_headers,
                 )
                 resp.raise_for_status()
                 hits = parse_duckduckgo_html(resp.text, subquestion=query, max_results=max_results)
@@ -168,33 +175,32 @@ class WebSearcher:
         except Exception:
             pass
 
-        # Fallback: Wikipedia opensearch API (free, no key)
+        # Fallback: Wikipedia full-text search API (free, no key)
+        wiki_headers = {"User-Agent": "ResearchAssistant/0.1 (https://github.com/portfolio)"}
         try:
             with httpx.Client(timeout=self.timeout_s) as client:
                 resp = client.get(
                     "https://en.wikipedia.org/w/api.php",
                     params={
-                        "action": "opensearch",
-                        "search": query,
-                        "limit": max_results,
-                        "namespace": 0,
+                        "action": "query",
+                        "list": "search",
+                        "srsearch": query,
+                        "srlimit": max_results,
                         "format": "json",
                     },
-                    headers=headers,
+                    headers=wiki_headers,
                 )
                 resp.raise_for_status()
-                data = resp.json()
-                titles = data[1] if len(data) > 1 else []
-                descs = data[2] if len(data) > 2 else []
-                urls = data[3] if len(data) > 3 else []
+                items = resp.json().get("query", {}).get("search", [])
                 return [
                     SearchHit(
-                        title=str(t),
-                        url=str(u),
-                        snippet=str(d) if d else str(t),
+                        title=str(item.get("title", "")),
+                        url=f"https://en.wikipedia.org/wiki/{quote(str(item.get('title', '')).replace(' ', '_'))}",
+                        snippet=_clean_inline(str(item.get("snippet", ""))),
                         subquestion=query,
                     )
-                    for t, d, u in zip(titles, descs, urls)
+                    for item in items
+                    if item.get("title")
                 ]
         except Exception:
             return []

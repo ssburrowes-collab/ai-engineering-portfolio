@@ -98,7 +98,12 @@ def fetch_url_text(
     transport: httpx.BaseTransport | None = None,
 ) -> str:
     current_url = validate_safe_url(url, resolve_dns=resolve_dns)
-    headers = {"User-Agent": "ResearchAssistantBot/0.1 (+https://github.com/portfolio)"}
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        )
+    }
     try:
         with httpx.Client(
             timeout=timeout_s,

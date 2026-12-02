@@ -94,8 +94,8 @@ def test_corpus_searcher_ranks_by_keyword_overlap(tmp_path: Path) -> None:
 
 def test_parse_duckduckgo_html_extracts_results() -> None:
     sample_html = """
-    <div class="result">
-      <a class="result__a" href="https://example.org/rag-guide">Hybrid RAG Guide</a>
+    <div class="result results_links">
+      <a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.org%2Frag-guide">Hybrid RAG Guide</a>
       <a class="result__snippet">Combining BM25 with dense vectors improves recall.</a>
     </div>
     """
