@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import tempfile
 from pathlib import Path
 from typing import Any, Literal
@@ -74,22 +75,32 @@ def score_rag_prediction(expected: dict[str, Any], predicted: dict[str, Any]) ->
 
     expected_docs = {str(f).lower() for f in expected.get("expected_doc_filenames", [])}
     expected_terms = [str(t).lower() for t in expected.get("expected_evidence_terms", [])]
+    min_term_hits = math.ceil(len(expected_terms) / 2) if expected_terms else 0
 
-    retrieved_filenames = [
-        str(rc.get("chunk", {}).get("filename", "")).lower() for rc in retrieved_chunks
-    ]
-    recall_at_k = 1.0 if (not expected_docs or any(f in expected_docs for f in retrieved_filenames)) else 0.0
+    def _chunk_matches(rc: dict[str, Any]) -> bool:
+        chunk_data = rc.get("chunk", {})
+        fname = str(chunk_data.get("filename", "")).lower()
+        if expected_docs and fname not in expected_docs:
+            return False
+        if expected_terms:
+            text_lower = str(chunk_data.get("text", "")).lower()
+            hits = sum(1 for term in expected_terms if term in text_lower)
+            if hits < min_term_hits:
+                return False
+        return True
+
+    recall_at_k = 1.0 if (not expected_docs and not expected_terms) or any(_chunk_matches(rc) for rc in retrieved_chunks) else 0.0
 
     mrr = 0.0
-    if not expected_docs:
+    if not expected_docs and not expected_terms:
         mrr = 1.0
     else:
-        for idx, fname in enumerate(retrieved_filenames, start=1):
-            if fname in expected_docs:
+        for idx, rc in enumerate(retrieved_chunks, start=1):
+            if _chunk_matches(rc):
                 mrr = 1.0 / idx
                 break
 
-    citation_valid = 1.0 if (not hallucinated and (bool(citations) or abstained)) else 0.0
+    citation_valid = 1.0 if (not hallucinated and bool(citations) and not abstained) else 0.0
     abstention_correct = 1.0 if not abstained else 0.0
 
     answer_lower = answer.lower()
@@ -194,6 +205,11 @@ def run_rag_eval(
     embedder: OpenRouterEmbedder | MockEmbedder
     generator: OpenRouterGenerator | MockGenerator
     if mode == "live":
+        from document_assistant.generator import SUPPORTED_CHAT_MODELS
+
+        allowed_ids = {m.id for m in SUPPORTED_CHAT_MODELS}
+        if model not in allowed_ids:
+            raise ValueError(f"Unsupported model '{model}'. Allowed: {', '.join(sorted(allowed_ids))}.")
         embedder = OpenRouterEmbedder(
             api_key=settings.openrouter_api_key,
             model_name=settings.embedding_model,
@@ -202,6 +218,21 @@ def run_rag_eval(
             api_key=settings.openrouter_api_key,
             prompts_dir=settings.prompts_dir,
         )
+        generator._load_prompt(prompt_version)
+        if budget is not None and budget <= 0.0:
+            report = run_eval_suite(
+                suite_name=SUITE_NAME,
+                cases=cases,
+                predictor=lambda c: PredictionOutput(predicted={}),
+                scorer=lambda c, p: ScorerResult(score=0.0, passed=False),
+                model=f"{model} [{retrieval_mode}/{chunk_strategy}]",
+                prompt_version=prompt_version,
+                mode="live",
+                max_cost_usd=budget,
+                extra_metrics_fn=_compute_extra_metrics,
+            )
+            EvalStore(settings.db_path).save_run(report)
+            return report
     else:
         embedder = MockEmbedder()
         generator = MockGenerator()

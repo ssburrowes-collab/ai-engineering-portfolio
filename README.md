@@ -13,7 +13,7 @@ Full-stack AI applications backed by a shared evaluation harness, deterministic 
 | Project | Stack | Status | Benchmark summary |
 | --- | --- | --- | --- |
 | [01-invoice-processor](projects/01-invoice-processor/README.md) | Python, FastAPI, OpenRouter, SQLite, React, TypeScript | Complete | `google/gemini-2.5-flash`: 17/17 passed, 0.9954 mean score, 100.0% routing accuracy, $0.01503 per 17-invoice run |
-| [02-document-assistant](projects/02-document-assistant/README.md) | Python, FastAPI, SQLite FTS5, OpenRouter, React, TypeScript | Complete | `openai/gpt-4o-mini` (`rag-golden-v1`, 20 QA): Recall@5 1.000, MRR 1.000, Abstention 1.000, mean score 0.921-0.934 across `bm25`/`vector`/`hybrid`, $0.0037-$0.0038 per run |
+| [02-document-assistant](projects/02-document-assistant/README.md) | Python, FastAPI, SQLite FTS5, OpenRouter, React, TypeScript | Complete | `openai/gpt-4o-mini` (`rag-golden-v1`, 20 QA): 20/20 passed (100.0%), Recall@5 1.000, MRR 1.000, Citation validity 1.000, Abstention 1.000, mean score 0.981-0.988 across `bm25`/`vector`/`hybrid`, $0.0040-$0.0042 per run |
 
 ## Quick start (Project 1)
 

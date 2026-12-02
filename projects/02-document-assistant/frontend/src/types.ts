@@ -77,7 +77,7 @@ export interface AskResponse {
   abstained: boolean;
   abstain_reason?: string | null;
   citations: Citation[];
-  hallucinated_citations: number[];
+  hallucinated_citations: string[];
   retrieved_chunks: RetrievedChunk[];
   retrieval_mode: RetrievalMode;
   model: string;

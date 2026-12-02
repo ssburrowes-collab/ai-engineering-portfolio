@@ -78,6 +78,29 @@ def test_score_rag_prediction_answerable_and_unanswerable() -> None:
     assert res_abs.score == pytest.approx(1.0)
     assert res_abs.passed is True
 
+    # Unrelated chunk from right doc must not count as recall_at_k or mrr hit,
+    # and wrongly abstaining on an answerable question must score 0.0 for citation_valid.
+    pred_wrong_chunk = {
+        "answer": "Not found in the indexed documents.",
+        "abstained": True,
+        "citations": [],
+        "hallucinated_citations": [],
+        "retrieved_chunks": [
+            {
+                "rank": 1,
+                "chunk": {
+                    "filename": "01_employee_handbook.md",
+                    "text": "Office coffee machines are restocked every Monday.",
+                },
+            }
+        ],
+    }
+    res_wrong = score_rag_prediction(expected, pred_wrong_chunk)
+    assert res_wrong.field_scores["recall_at_k"] == 0.0
+    assert res_wrong.field_scores["mrr"] == 0.0
+    assert res_wrong.field_scores["citation_valid"] == 0.0
+    assert res_wrong.passed is False
+
 
 def test_run_rag_eval_mock_uses_isolated_db_and_persists_run(tmp_path: Path) -> None:
     gen = _load_generator()

@@ -80,6 +80,14 @@ def test_load_demo_ask_and_conversations(tmp_path: Path) -> None:
     assert r_demo.status_code == 200
     assert r_demo.json()["loaded_count"] == 6
 
+    r_demo_skip = client.post("/api/documents/load-demo")
+    assert r_demo_skip.status_code == 200
+    assert r_demo_skip.json()["loaded_count"] == 0
+
+    r_demo_replace = client.post("/api/documents/load-demo?replace=true")
+    assert r_demo_replace.status_code == 200
+    assert r_demo_replace.json()["loaded_count"] == 6
+
     r_ask = client.post(
         "/api/ask",
         json={

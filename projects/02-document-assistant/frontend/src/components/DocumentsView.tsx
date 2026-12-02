@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { FileText, Trash2, Upload, FolderOpen } from "lucide-react";
 import {
   deleteDocument,
@@ -19,6 +19,7 @@ export const DocumentsView: React.FC<Props> = ({ documents, onRefresh }) => {
   const [error, setError] = useState<string | null>(null);
   const [selectedDoc, setSelectedDoc] = useState<DocumentRecord | null>(null);
   const [chunks, setChunks] = useState<ChunkRecord[]>([]);
+  const inspectSeqRef = useRef(0);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -67,12 +68,15 @@ export const DocumentsView: React.FC<Props> = ({ documents, onRefresh }) => {
   };
 
   const handleInspect = async (doc: DocumentRecord) => {
+    const seq = ++inspectSeqRef.current;
     setError(null);
     try {
       const data = await fetchDocumentChunks(doc.id);
+      if (seq !== inspectSeqRef.current) return;
       setSelectedDoc(data.document);
       setChunks(data.chunks);
     } catch (err) {
+      if (seq !== inspectSeqRef.current) return;
       setError(err instanceof Error ? err.message : "Failed to load chunks");
     }
   };

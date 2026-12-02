@@ -19,6 +19,7 @@ from document_assistant.chunker import (
 from document_assistant.config import Settings, load_settings
 from document_assistant.embedder import (
     EmbedderProtocol,
+    EmbeddingError,
     MockEmbedder,
     OpenRouterEmbedder,
 )
@@ -38,7 +39,7 @@ from document_assistant.store import RagStore
 class AskRequest(BaseModel):
     question: str = Field(min_length=1)
     retrieval_mode: Literal["hybrid", "bm25", "vector"] = "hybrid"
-    top_k: int = Field(default=5, ge=1, le=20)
+    top_k: int = Field(default=5, ge=1, le=15)
     model: str | None = None
     conversation_id: str | None = None
     prompt_version: str = "rag_v1"
@@ -49,7 +50,7 @@ class EvalRunRequest(BaseModel):
     retrieval_mode: Literal["hybrid", "bm25", "vector"] = "hybrid"
     chunk_strategy: Literal["paragraph", "fixed"] = "paragraph"
     model: str | None = None
-    top_k: int = Field(default=5, ge=1, le=20)
+    top_k: int = Field(default=5, ge=1, le=15)
     prompt_version: str = "rag_v1"
     max_cost_usd: float | None = Field(default=None, ge=0.0)
 
@@ -137,7 +138,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
 
         embedder = _get_embedder(cfg)
-        emb_res = embedder.embed_texts([c.text for c in chunks])
+        try:
+            emb_res = embedder.embed_texts([c.text for c in chunks])
+        except EmbeddingError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
         doc = rag_store.add_document_with_chunks(
             filename=filename,
             mime_type=mime_type,
@@ -154,30 +158,41 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/documents/load-demo")
     def load_demo_corpus(
         chunk_strategy: Literal["paragraph", "fixed"] = Query("paragraph"),
+        replace: bool = Query(False),
     ) -> dict[str, Any]:
         manifest_path = cfg.dataset_dir / "manifest.json"
         if not manifest_path.exists():
             raise HTTPException(status_code=404, detail="Demo corpus manifest not found.")
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        existing = {d.filename for d in rag_store.list_documents()}
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise HTTPException(status_code=400, detail=f"Invalid demo manifest: {exc}") from exc
+        existing_by_name = {d.filename: d.id for d in rag_store.list_documents()}
         embedder = _get_embedder(cfg)
         loaded: list[dict[str, Any]] = []
         for doc_meta in manifest["documents"]:
-            if doc_meta["filename"] in existing:
-                continue
+            fname = doc_meta["filename"]
+            if fname in existing_by_name:
+                if not replace:
+                    continue
+                rag_store.delete_document(existing_by_name[fname])
             file_path = cfg.dataset_dir / doc_meta["file_path"]
-            mime_type, pages = extract_document_pages(
-                doc_meta["filename"], file_path.read_bytes()
-            )
-            chunks = chunk_pages(
-                pages,
-                strategy=chunk_strategy,
-                chunk_size=800,
-                chunk_overlap=150,
-            )
-            emb_res = embedder.embed_texts([c.text for c in chunks])
+            try:
+                mime_type, pages = extract_document_pages(fname, file_path.read_bytes())
+                chunks = chunk_pages(
+                    pages,
+                    strategy=chunk_strategy,
+                    chunk_size=800,
+                    chunk_overlap=150,
+                )
+            except IngestionError as exc:
+                raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+            try:
+                emb_res = embedder.embed_texts([c.text for c in chunks])
+            except EmbeddingError as exc:
+                raise HTTPException(status_code=502, detail=str(exc)) from exc
             doc = rag_store.add_document_with_chunks(
-                filename=doc_meta["filename"],
+                filename=fname,
                 mime_type=mime_type,
                 page_count=len(pages),
                 chunk_strategy=chunk_strategy,
@@ -231,6 +246,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 conversation_id=req.conversation_id,
                 prompt_version=req.prompt_version,
             )
+        except EmbeddingError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
         except GenerationError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         rag_store.save_message(resp)
@@ -265,16 +282,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 detail="OPENROUTER_API_KEY is not configured for live eval runs.",
             )
         model = req.model or cfg.default_model
-        report = run_rag_eval(
-            settings=cfg,
-            model=model,
-            mode=req.mode,
-            retrieval_mode=req.retrieval_mode,
-            chunk_strategy=req.chunk_strategy,
-            top_k=req.top_k,
-            prompt_version=req.prompt_version,
-            max_cost_usd=req.max_cost_usd,
-        )
+        try:
+            report = run_rag_eval(
+                settings=cfg,
+                model=model,
+                mode=req.mode,
+                retrieval_mode=req.retrieval_mode,
+                chunk_strategy=req.chunk_strategy,
+                top_k=req.top_k,
+                prompt_version=req.prompt_version,
+                max_cost_usd=req.max_cost_usd,
+            )
+        except EmbeddingError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        except (ValueError, GenerationError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
         return report.model_dump(mode="json")
 
     @app.get("/api/evals/runs/{run_id}")

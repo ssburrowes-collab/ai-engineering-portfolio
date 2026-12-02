@@ -12,13 +12,13 @@ A local-first document question-answering system built with SQLite FTS5 BM25, Op
 
 ## Live benchmark results
 
-Measured on `rag-golden-v1` (20 questions: 16 answerable, 4 unanswerable) using `openai/gpt-4o-mini` and `openai/text-embedding-3-small` with `paragraph` chunking and `top_k=5`:
+Measured on `rag-golden-v1` (20 questions: 16 answerable, 4 unanswerable) using `openai/gpt-4o-mini` (default model, since `google/gemini-2.5-flash` was retired on OpenRouter) and `openai/text-embedding-3-small` with `paragraph` chunking and `top_k=5`:
 
 | Retrieval mode | Passed | Mean score | Recall@5 | MRR | Citation validity | Abstention accuracy | Answer coverage | P50 latency | Cost (USD) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `bm25` | 14/20 (70.0%) | 0.927 | 1.000 | 1.000 | 0.700 | 1.000 | 0.950 | 1587 ms | $0.0037 |
-| `vector` | 14/20 (70.0%) | 0.934 | 1.000 | 1.000 | 0.700 | 1.000 | 0.975 | 1438 ms | $0.0038 |
-| `hybrid` | 14/20 (70.0%) | 0.921 | 1.000 | 1.000 | 0.700 | 1.000 | 0.925 | 1380 ms | $0.0038 |
+| `bm25` | 20/20 (100.0%) | 0.981 | 1.000 | 1.000 | 1.000 | 1.000 | 0.925 | 1532 ms | $0.0040 |
+| `vector` | 20/20 (100.0%) | 0.988 | 1.000 | 1.000 | 1.000 | 1.000 | 0.950 | 1370 ms | $0.0041 |
+| `hybrid` | 20/20 (100.0%) | 0.981 | 1.000 | 1.000 | 1.000 | 1.000 | 0.925 | 1534 ms | $0.0042 |
 
 ## Run locally
 

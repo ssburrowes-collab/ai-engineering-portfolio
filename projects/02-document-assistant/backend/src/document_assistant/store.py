@@ -137,6 +137,10 @@ class RagStore:
         vectors: list[list[float]],
     ) -> DocumentRecord:
         """Atomically insert a document, its chunks, and its FTS5 entries."""
+        if len(chunks) != len(vectors):
+            raise ValueError(
+                f"Chunk count ({len(chunks)}) does not match vector count ({len(vectors)})."
+            )
         self.init_schema()
         doc_id = uuid.uuid4().hex[:12]
         now = datetime.now(timezone.utc).isoformat()
@@ -161,7 +165,7 @@ class RagStore:
                     now,
                 ),
             )
-            for raw_chunk, vec in zip(chunks, vectors):
+            for raw_chunk, vec in zip(chunks, vectors, strict=True):
                 chunk_id = f"{doc_id}_{raw_chunk.chunk_index}"
                 blob = pack_vector(vec) if vec else None
                 conn.execute(

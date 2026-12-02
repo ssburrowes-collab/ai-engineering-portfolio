@@ -215,10 +215,7 @@ def _chunk_paragraph(
                 # Keep heading text with following content
                 buf = block
                 buf_start = cursor
-                cursor += len(block) + 2
-                continue
-
-            if not buf:
+            elif not buf:
                 buf = block
                 buf_start = cursor
                 buf_heading = active_heading

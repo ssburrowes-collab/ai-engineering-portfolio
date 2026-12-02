@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   fetchDocuments,
   fetchEvalRuns,
@@ -7,6 +7,7 @@ import {
 } from "./api";
 import { AskView } from "./components/AskView";
 import { DocumentsView } from "./components/DocumentsView";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { EvalDashboardView } from "./components/EvalDashboardView";
 import type {
   DocumentRecord,
@@ -24,29 +25,33 @@ export default function App() {
   const [defaultModel, setDefaultModel] = useState("openai/gpt-4o-mini");
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [evalRuns, setEvalRuns] = useState<EvalRunSummary[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const loadSeqRef = useRef(0);
 
   const loadAll = useCallback(async () => {
-    const [h, m, docs, runs] = await Promise.all([
-      fetchHealth(),
-      fetchModels(),
-      fetchDocuments(),
-      fetchEvalRuns(),
-    ]);
-    setHealth(h);
-    setModels(m.models);
-    setDefaultModel(m.default_model);
-    setDocuments(docs);
-    setEvalRuns(runs);
+    const seq = ++loadSeqRef.current;
+    try {
+      const [h, m, docs, runs] = await Promise.all([
+        fetchHealth(),
+        fetchModels(),
+        fetchDocuments(),
+        fetchEvalRuns(),
+      ]);
+      if (seq !== loadSeqRef.current) return;
+      setHealth(h);
+      setModels(m.models);
+      setDefaultModel(m.default_model);
+      setDocuments(docs);
+      setEvalRuns(runs);
+      setLoadError(null);
+    } catch (err) {
+      if (seq !== loadSeqRef.current) return;
+      setLoadError(err instanceof Error ? err.message : "Failed to load application data");
+    }
   }, []);
 
   useEffect(() => {
-    let active = true;
-    loadAll().catch(() => {
-      if (!active) return;
-    });
-    return () => {
-      active = false;
-    };
+    loadAll();
   }, [loadAll]);
 
   return (
@@ -88,22 +93,30 @@ export default function App() {
         </nav>
       </header>
 
+      {loadError && (
+        <div className="error-banner" role="alert">
+          {loadError}
+        </div>
+      )}
+
       <main>
-        {tab === "documents" && (
-          <DocumentsView documents={documents} onRefresh={loadAll} />
-        )}
-        {tab === "ask" && (
-          <AskView models={models} defaultModel={defaultModel} />
-        )}
-        {tab === "evals" && (
-          <EvalDashboardView
-            runs={evalRuns}
-            models={models}
-            defaultModel={defaultModel}
-            openrouterConfigured={Boolean(health?.openrouter_configured)}
-            onRefresh={loadAll}
-          />
-        )}
+        <ErrorBoundary>
+          {tab === "documents" && (
+            <DocumentsView documents={documents} onRefresh={loadAll} />
+          )}
+          {tab === "ask" && (
+            <AskView models={models} defaultModel={defaultModel} />
+          )}
+          {tab === "evals" && (
+            <EvalDashboardView
+              runs={evalRuns}
+              models={models}
+              defaultModel={defaultModel}
+              openrouterConfigured={Boolean(health?.openrouter_configured)}
+              onRefresh={loadAll}
+            />
+          )}
+        </ErrorBoundary>
       </main>
     </div>
   );

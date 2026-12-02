@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Play } from "lucide-react";
 import { triggerEvalRun } from "../api";
 import {
@@ -29,6 +29,12 @@ export const EvalDashboardView: React.FC<Props> = ({
   const [retrievalMode, setRetrievalMode] = useState<RetrievalMode>("hybrid");
   const [chunkStrategy, setChunkStrategy] = useState<ChunkStrategy>("paragraph");
   const [model, setModel] = useState(defaultModel);
+  useEffect(() => {
+    if (defaultModel) setModel(defaultModel);
+  }, [defaultModel]);
+  useEffect(() => {
+    if (openrouterConfigured) setMode("live");
+  }, [openrouterConfigured]);
   const [maxCostStr, setMaxCostStr] = useState("0.25");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

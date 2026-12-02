@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Send } from "lucide-react";
 import { askQuestion } from "../api";
 import { fmtNum, type AskResponse, type ModelInfo, type RetrievalMode } from "../types";
@@ -12,6 +12,9 @@ export const AskView: React.FC<Props> = ({ models, defaultModel }) => {
   const [question, setQuestion] = useState("");
   const [retrievalMode, setRetrievalMode] = useState<RetrievalMode>("hybrid");
   const [model, setModel] = useState(defaultModel);
+  useEffect(() => {
+    if (defaultModel) setModel(defaultModel);
+  }, [defaultModel]);
   const [topK, setTopK] = useState(5);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -105,7 +108,7 @@ export const AskView: React.FC<Props> = ({ models, defaultModel }) => {
               <input
                 type="number"
                 min={1}
-                max={20}
+                max={15}
                 value={topK}
                 onChange={(e) => setTopK(Number(e.target.value) || 5)}
                 style={{ width: 64 }}
@@ -137,6 +140,13 @@ export const AskView: React.FC<Props> = ({ models, defaultModel }) => {
                 {msg.abstain_reason && (
                   <span style={{ fontSize: 12, color: "var(--muted)" }}>{msg.abstain_reason}</span>
                 )}
+              </div>
+            )}
+            {msg.hallucinated_citations.length > 0 && (
+              <div style={{ marginBottom: 6 }}>
+                <span className="badge badge-warn">
+                  Unverified citations: {msg.hallucinated_citations.join(", ")}
+                </span>
               </div>
             )}
             <div style={{ lineHeight: 1.5 }}>{renderAnswerWithChips(msg)}</div>
@@ -172,11 +182,13 @@ export const AskView: React.FC<Props> = ({ models, defaultModel }) => {
                   }}
                 >
                   <div style={{ fontWeight: 600 }}>
-                    [{rc.rank}] {rc.chunk.filename} (p. {rc.chunk.page_number})
+                    [{rc.rank}] {rc.chunk.filename} (p. {rc.chunk.page_number}
+                    {rc.chunk.section_heading ? `, ${rc.chunk.section_heading}` : ""})
                   </div>
                   <div style={{ fontSize: 12, color: "var(--muted)", margin: "2px 0 6px" }}>
-                    Final: {fmtNum(rc.final_score, 4)} | BM25: {fmtNum(rc.bm25_score, 4)} | Vec:{" "}
-                    {fmtNum(rc.vector_score, 4)}
+                    Final: {fmtNum(rc.final_score, 4)} | RRF: {fmtNum(rc.rrf_score, 4)} | BM25: #
+                    {rc.bm25_rank ?? "-"} ({fmtNum(rc.bm25_score, 4)}) | Vec: #{rc.vector_rank ?? "-"}{" "}
+                    ({fmtNum(rc.vector_score, 4)})
                   </div>
                   <div style={{ whiteSpace: "pre-wrap" }}>{rc.chunk.text}</div>
                 </div>
