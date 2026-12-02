@@ -84,3 +84,21 @@ def test_run_research_skips_synthesis_when_zero_sources_found(tmp_path: Path) ->
     assert record.total_cost_usd == 0.0
     synth_step = [s for s in record.trace if s.stage == "synthesize"][0]
     assert synth_step.status == "skipped"
+
+
+def test_run_research_enforces_zero_budget_cap(tmp_path: Path) -> None:
+    _write_mini_corpus(tmp_path / "ds")
+    searcher = CorpusSearcher(tmp_path / "ds")
+    record = run_research(
+        topic="LFP battery grid storage economics",
+        searcher=searcher,
+        planner=MockPlanner(),
+        synthesizer=MockSynthesizer(),
+        search_mode="corpus",
+        depth="deep",
+        model="openai/gpt-4o-mini",
+        max_cost_usd=0.0,
+    )
+    assert record.budget_exceeded is True
+    assert record.report.insufficient_evidence is True
+    assert record.total_cost_usd == 0.0

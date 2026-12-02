@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import time
 import uuid
 from datetime import datetime, timezone
@@ -64,6 +65,16 @@ def run_research(
                 latency_ms=0,
             )
         )
+    elif max_cost_usd <= 0.0:
+        budget_exceeded = True
+        subquestions = [topic.strip()]
+        trace.append(
+            TraceStep(
+                stage="plan",
+                status="budget_cap",
+                detail=f"Skipped LLM planner because max_cost_usd=${max_cost_usd:.4f}.",
+            )
+        )
     else:
         plan_out = planner.plan(
             topic,
@@ -87,13 +98,18 @@ def run_research(
             )
         )
 
-    # Stage 2: Search & deduplicate URLs
+    # Stage 2: Search & deduplicate URLs across all sub-questions (round-robin)
     t_search = time.perf_counter()
     seen_urls: set[str] = set()
     dedup_hits: list[SearchHit] = []
-    per_q = max(2, eff_src)
-    for sq in subquestions:
-        for hit in searcher.search(sq, max_results=per_q):
+    per_q = max(2, math.ceil(eff_src / max(1, len(subquestions))))
+    per_subq_hits = [searcher.search(sq, max_results=per_q) for sq in subquestions]
+    max_len = max((len(h) for h in per_subq_hits), default=0)
+    for rank_i in range(max_len):
+        for bucket in per_subq_hits:
+            if rank_i >= len(bucket):
+                continue
+            hit = bucket[rank_i]
             if hit.url in seen_urls:
                 continue
             seen_urls.add(hit.url)
@@ -150,7 +166,7 @@ def run_research(
             citations=[],
             unverified_citations=[],
         )
-    elif max_cost_usd > 0.0 and total_cost >= max_cost_usd:
+    elif total_cost >= max_cost_usd:
         budget_exceeded = True
         trace.append(
             TraceStep(

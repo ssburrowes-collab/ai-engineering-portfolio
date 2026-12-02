@@ -39,9 +39,21 @@ def load_settings(repo_root: Path | None = None) -> Settings:
     if not db_path.is_absolute():
         db_path = root / db_path
 
+    raw_model = (
+        os.getenv("RESEARCH_DEFAULT_MODEL")
+        or os.getenv("OPENROUTER_DEFAULT_MODEL")
+        or "openai/gpt-4o-mini"
+    ).strip()
+    allowed_models = {
+        "openai/gpt-4o-mini",
+        "openai/gpt-4.1-mini",
+        "google/gemini-2.5-flash-lite",
+    }
+    default_model = raw_model if raw_model in allowed_models else "openai/gpt-4o-mini"
+
     return Settings(
         openrouter_api_key=os.getenv("OPENROUTER_API_KEY", "").strip(),
-        default_model=os.getenv("OPENROUTER_DEFAULT_MODEL", "openai/gpt-4o-mini").strip(),
+        default_model=default_model,
         db_path=db_path,
         dataset_dir=project_dir / "dataset",
         prompts_dir=project_dir / "backend" / "prompts",

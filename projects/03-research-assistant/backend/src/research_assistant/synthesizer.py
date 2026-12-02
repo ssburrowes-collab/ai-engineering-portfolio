@@ -270,14 +270,20 @@ class OpenRouterSynthesizer:
 
         started = time.perf_counter()
         last_err: Exception | None = None
+        total_pt = 0
+        total_ct = 0
         for attempt in range(2):
             try:
                 resp = self._call_model(client, model, messages)
-                raw = (resp.choices[0].message.content or "").strip()
-                payload = _SynthPayload.model_validate(json.loads(raw))
                 usage = getattr(resp, "usage", None)
-                pt = int(getattr(usage, "prompt_tokens", 0) or 0)
-                ct = int(getattr(usage, "completion_tokens", 0) or 0)
+                total_pt += int(getattr(usage, "prompt_tokens", 0) or 0)
+                total_ct += int(getattr(usage, "completion_tokens", 0) or 0)
+                if not getattr(resp, "choices", None):
+                    raise SynthesisError("OpenRouter returned empty choices.")
+                raw = (resp.choices[0].message.content or "").strip()
+                if raw.startswith("```"):
+                    raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE | re.DOTALL).strip()
+                payload = _SynthPayload.model_validate(json.loads(raw))
                 return SynthOutput(
                     executive_summary=payload.executive_summary,
                     sections=payload.sections,
@@ -286,9 +292,9 @@ class OpenRouterSynthesizer:
                     cited_source_ids=payload.cited_source_ids,
                     insufficient_evidence=payload.insufficient_evidence,
                     latency_ms=int((time.perf_counter() - started) * 1000),
-                    prompt_tokens=pt,
-                    completion_tokens=ct,
-                    cost_usd=compute_cost_usd(model, pt, ct),
+                    prompt_tokens=total_pt,
+                    completion_tokens=total_ct,
+                    cost_usd=compute_cost_usd(model, total_pt, total_ct),
                 )
             except (json.JSONDecodeError, ValidationError) as exc:
                 last_err = exc

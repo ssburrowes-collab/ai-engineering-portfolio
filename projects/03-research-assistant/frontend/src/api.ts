@@ -15,7 +15,11 @@ async function jsonFetch<T>(url: string, init?: RequestInit): Promise<T> {
     let detail = `HTTP ${res.status}`;
     try {
       const body = await res.json();
-      if (body?.detail) detail = String(body.detail);
+      if (Array.isArray(body?.detail)) {
+        detail = body.detail.map((d: { msg?: string }) => d?.msg || JSON.stringify(d)).join("; ");
+      } else if (body?.detail) {
+        detail = String(body.detail);
+      }
     } catch {
       // ignore
     }

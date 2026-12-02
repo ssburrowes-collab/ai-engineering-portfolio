@@ -31,8 +31,12 @@ export const ResearchStudioView: React.FC<Props> = ({
   const [selectedSourceIdx, setSelectedSourceIdx] = useState<number | null>(null);
 
   useEffect(() => {
-    if (defaultModel) setModel(defaultModel);
-  }, [defaultModel]);
+    if (models.length > 0 && !models.some((m) => m.id === defaultModel)) {
+      setModel(models[0].id);
+    } else if (defaultModel) {
+      setModel(defaultModel);
+    }
+  }, [defaultModel, models]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,6 +118,7 @@ export const ResearchStudioView: React.FC<Props> = ({
         <div className="row">
           <input
             type="text"
+            minLength={3}
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
             placeholder="Enter a research topic..."

@@ -1,8 +1,9 @@
 import json
 from pathlib import Path
+import httpx
 import pytest
 
-from research_assistant.fetcher import SSRFError, html_to_text, validate_safe_url
+from research_assistant.fetcher import SSRFError, fetch_url_text, html_to_text, validate_safe_url
 from research_assistant.searcher import CorpusSearcher, parse_duckduckgo_html
 
 
@@ -13,7 +14,9 @@ from research_assistant.searcher import CorpusSearcher, parse_duckduckgo_html
         "ftp://example.com/file.txt",
         "http://127.0.0.1/admin",
         "http://localhost:8000/api",
+        "http://localhost./api",
         "http://169.254.169.254/latest/meta-data/",
+        "http://100.64.0.1/cgnat",
         "http://10.0.0.1/internal",
         "http://192.168.1.1/router",
         "http://[::1]/secret",
@@ -22,6 +25,17 @@ from research_assistant.searcher import CorpusSearcher, parse_duckduckgo_html
 def test_validate_safe_url_blocks_unsafe_targets(bad_url: str) -> None:
     with pytest.raises(SSRFError):
         validate_safe_url(bad_url)
+
+
+def test_fetch_url_text_blocks_redirect_ssrf() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if str(request.url) == "https://example.com/start":
+            return httpx.Response(302, headers={"location": "http://169.254.169.254/latest/meta-data/"})
+        return httpx.Response(200, text="should never be reached")
+
+    transport = httpx.MockTransport(handler)
+    with pytest.raises(SSRFError):
+        fetch_url_text("https://example.com/start", resolve_dns=False, transport=transport)
 
 
 def test_validate_safe_url_allows_public_https() -> None:

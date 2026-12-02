@@ -32,8 +32,12 @@ export const EvalDashboardView: React.FC<Props> = ({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (defaultModel) setModel(defaultModel);
-  }, [defaultModel]);
+    if (models.length > 0 && !models.some((m) => m.id === defaultModel)) {
+      setModel(models[0].id);
+    } else if (defaultModel) {
+      setModel(defaultModel);
+    }
+  }, [defaultModel, models]);
   useEffect(() => {
     if (openrouterConfigured) setMode("live");
   }, [openrouterConfigured]);

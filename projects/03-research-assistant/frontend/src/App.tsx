@@ -58,9 +58,14 @@ export default function App() {
   }, [loadAll]);
 
   const handleOpenRun = async (runId: string) => {
-    const rec = await fetchResearchRun(runId);
-    setActiveRun(rec);
-    setTab("studio");
+    try {
+      const rec = await fetchResearchRun(runId);
+      setActiveRun(rec);
+      setLoadError(null);
+      setTab("studio");
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Failed to open research run");
+    }
   };
 
   return (

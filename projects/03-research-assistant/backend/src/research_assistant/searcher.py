@@ -42,7 +42,7 @@ def _clean_inline(raw: str) -> str:
 
 def _unwrap_ddg_url(href: str) -> str:
     parsed = urlparse(href)
-    if "duckduckgo.com" in (parsed.netloc or "") and parsed.path.startswith("/l/"):
+    if (not parsed.netloc or "duckduckgo.com" in parsed.netloc) and parsed.path.startswith("/l/"):
         qs = parse_qs(parsed.query)
         if "uddg" in qs and qs["uddg"]:
             return unquote(qs["uddg"][0])
@@ -50,17 +50,21 @@ def _unwrap_ddg_url(href: str) -> str:
 
 
 def parse_duckduckgo_html(raw_html: str, *, subquestion: str, max_results: int = 5) -> list[SearchHit]:
-    links = _DDG_LINK_RE.findall(raw_html)
-    snippets = _DDG_SNIPPET_RE.findall(raw_html)
+    blocks = re.split(r'(?=<div[^>]*class="[^"]*\bresult\b)', raw_html, flags=re.IGNORECASE)
     hits: list[SearchHit] = []
-    for idx, (href, raw_title) in enumerate(links):
+    for block in blocks:
         if len(hits) >= max_results:
             break
+        m_link = _DDG_LINK_RE.search(block)
+        if not m_link:
+            continue
+        href, raw_title = m_link.group(1), m_link.group(2)
         url = _unwrap_ddg_url(html.unescape(href))
         if not url.startswith(("http://", "https://")):
             continue
         title = _clean_inline(raw_title) or url
-        snippet = _clean_inline(snippets[idx]) if idx < len(snippets) else ""
+        m_snip = _DDG_SNIPPET_RE.search(block)
+        snippet = _clean_inline(m_snip.group(1)) if m_snip else ""
         hits.append(SearchHit(title=title, url=url, snippet=snippet, subquestion=subquestion))
     return hits
 

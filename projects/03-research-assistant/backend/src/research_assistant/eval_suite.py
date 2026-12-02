@@ -172,8 +172,11 @@ def run_research_eval(
         synthesizer = MockSynthesizer()
 
     searcher = CorpusSearcher(settings.dataset_dir)
+    spent_usd = 0.0
 
     def predictor(case: EvalCase) -> PredictionOutput:
+        nonlocal spent_usd
+        case_budget = 0.10 if budget is None else min(0.10, max(0.0, budget - spent_usd))
         rec = run_research(
             topic=str(case.input_ref),
             searcher=searcher,
@@ -182,8 +185,9 @@ def run_research_eval(
             search_mode="corpus",
             depth=depth,
             model=model,
-            max_cost_usd=0.10,
+            max_cost_usd=case_budget,
         )
+        spent_usd += rec.total_cost_usd
         return PredictionOutput(
             predicted=rec.model_dump(mode="json"),
             latency_ms=rec.total_latency_ms,

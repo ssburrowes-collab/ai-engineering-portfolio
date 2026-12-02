@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 SearchMode = Literal["web", "corpus"]
 ResearchDepth = Literal["shallow", "deep"]
@@ -94,6 +94,14 @@ class ResearchRequest(BaseModel):
     max_subquestions: int | None = Field(default=None, ge=1, le=5)
     max_sources: int | None = Field(default=None, ge=1, le=10)
     max_cost_usd: float = Field(default=0.10, ge=0.0, le=1.0)
+
+    @field_validator("topic")
+    @classmethod
+    def strip_topic(cls, v: str) -> str:
+        cleaned = v.strip()
+        if len(cleaned) < 3:
+            raise ValueError("topic must contain at least 3 non-whitespace characters")
+        return cleaned
 
 
 class EvalRunRequest(BaseModel):
