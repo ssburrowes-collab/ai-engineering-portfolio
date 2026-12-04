@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Mic, MicOff, Send, Volume2, VolumeX } from "lucide-react";
-import { sendTurn } from "../api";
-import { fmtNum, type ModelInfo, type TurnRecord } from "../types";
+import { fetchTtsAudio, sendTurn } from "../api";
+import { fmtNum, type ModelInfo, type TurnRecord, type VoiceInfo } from "../types";
 
 interface SpeechRecEvent {
   results: ArrayLike<ArrayLike<{ transcript: string }>>;
@@ -21,19 +21,31 @@ interface SpeechRecInstance {
 interface Props {
   models: ModelInfo[];
   defaultModel: string;
+  voices: VoiceInfo[];
+  defaultVoice: string;
   onAfterTurn: () => Promise<void>;
 }
 
-export const VoiceConsoleView: React.FC<Props> = ({ models, defaultModel, onAfterTurn }) => {
+export const VoiceConsoleView: React.FC<Props> = ({
+  models,
+  defaultModel,
+  voices,
+  defaultVoice,
+  onAfterTurn,
+}) => {
   const [inputText, setInputText] = useState("");
   const [model, setModel] = useState(defaultModel);
+  const [voice, setVoice] = useState(defaultVoice);
   const [callId, setCallId] = useState<string | undefined>(undefined);
   const [turns, setTurns] = useState<TurnRecord[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [speakEnabled, setSpeakEnabled] = useState(true);
   const [listening, setListening] = useState(false);
+
   const recRef = useRef<SpeechRecInstance | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
   const inFlightRef = useRef(false);
   const submitRef = useRef<(text: string) => Promise<void>>(async () => {});
 
@@ -46,31 +58,93 @@ export const VoiceConsoleView: React.FC<Props> = ({ models, defaultModel, onAfte
   }, [defaultModel, models]);
 
   useEffect(() => {
+    if (voices.length === 0) return;
+    setVoice((cur) => {
+      if (cur === "browser" || voices.some((v) => v.id === cur)) return cur;
+      return voices.some((v) => v.id === defaultVoice) ? defaultVoice : voices[0].id;
+    });
+  }, [defaultVoice, voices]);
+
+  const stopPlayback = () => {
+    if (audioRef.current) {
+      try {
+        audioRef.current.pause();
+      } catch {
+        // ignore
+      }
+      audioRef.current = null;
+    }
+    if (audioUrlRef.current && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  useEffect(() => {
     return () => {
       try {
         recRef.current?.stop();
       } catch {
         // ignore
       }
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        try {
-          window.speechSynthesis.cancel();
-        } catch {
-          // ignore
-        }
-      }
+      stopPlayback();
     };
   }, []);
 
-  const speakText = (text: string) => {
-    if (!speakEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  const speakBrowserFallback = (text: string) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
       utter.rate = 1.0;
       window.speechSynthesis.speak(utter);
     } catch {
-      // ignore speech synthesis errors in unsupported browsers
+      // ignore unsupported browser speech errors
+    }
+  };
+
+  const speakText = async (text: string) => {
+    if (!speakEnabled) return;
+    stopPlayback();
+
+    if (voice === "browser") {
+      speakBrowserFallback(text);
+      return;
+    }
+
+    try {
+      const blob = await fetchTtsAudio(text, voice);
+      if (typeof URL === "undefined" || typeof URL.createObjectURL !== "function") {
+        speakBrowserFallback(text);
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      audioUrlRef.current = url;
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      audio.onended = () => {
+        if (audioUrlRef.current === url) {
+          URL.revokeObjectURL(url);
+          audioUrlRef.current = null;
+        }
+      };
+      audio.onerror = () => {
+        if (audioUrlRef.current === url) {
+          URL.revokeObjectURL(url);
+          audioUrlRef.current = null;
+        }
+        speakBrowserFallback(text);
+      };
+      await audio.play();
+    } catch {
+      speakBrowserFallback(text);
     }
   };
 
@@ -89,7 +163,7 @@ export const VoiceConsoleView: React.FC<Props> = ({ models, defaultModel, onAfte
       setCallId(turn.call_id);
       setTurns((prev) => [...prev, turn]);
       setInputText("");
-      speakText(turn.assistant_text);
+      void speakText(turn.assistant_text);
       await onAfterTurn();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to send message");
@@ -169,10 +243,24 @@ export const VoiceConsoleView: React.FC<Props> = ({ models, defaultModel, onAfte
                 ))}
               </select>
 
+              <select aria-label="Voice" value={voice} onChange={(e) => setVoice(e.target.value)}>
+                {voices.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.label}
+                  </option>
+                ))}
+                <option value="browser">Browser Speech (Offline)</option>
+              </select>
+
               <button
                 type="button"
                 className="btn"
-                onClick={() => setSpeakEnabled((v) => !v)}
+                onClick={() => {
+                  setSpeakEnabled((prev) => {
+                    if (prev) stopPlayback();
+                    return !prev;
+                  });
+                }}
                 style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
               >
                 {speakEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
@@ -185,6 +273,14 @@ export const VoiceConsoleView: React.FC<Props> = ({ models, defaultModel, onAfte
                 type="button"
                 className="btn"
                 onClick={() => {
+                  try {
+                    recRef.current?.stop();
+                  } catch {
+                    // ignore
+                  }
+                  setListening(false);
+                  stopPlayback();
+                  setError(null);
                   setCallId(undefined);
                   setTurns([]);
                 }}

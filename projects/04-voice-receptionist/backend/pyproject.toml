@@ -10,6 +10,7 @@ dependencies = [
     "pydantic>=2.9,<3",
     "openai>=1.55,<2",
     "python-dotenv>=1.0,<2",
+    "edge-tts>=6.1.19",
 ]
 
 [build-system]

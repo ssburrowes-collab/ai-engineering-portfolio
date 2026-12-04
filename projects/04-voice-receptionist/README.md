@@ -1,6 +1,6 @@
 # Voice receptionist (Harborview Dental Clinic)
 
-A local-first voice receptionist built with the browser Web Speech API (`SpeechRecognition` STT + `window.speechSynthesis` TTS) and text fallback, FastAPI function-calling backend (port `8004`), SQLite calendar and escalation store, React + Vite + TypeScript frontend (port `5176`), and a 12-scenario multi-turn evaluation suite (`receptionist-golden-v1`).
+A local-first voice receptionist built with Microsoft Neural TTS (`edge-tts`, $0.00 cost, zero extra API keys, with browser `window.speechSynthesis` fallback), browser `SpeechRecognition` STT and text fallback, FastAPI function-calling backend (port `8004`), SQLite calendar and escalation store, React + Vite + TypeScript frontend (port `5176`), and a 12-scenario multi-turn evaluation suite (`receptionist-golden-v1`).
 
 ## Architecture
 

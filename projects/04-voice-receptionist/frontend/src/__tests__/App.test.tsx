@@ -27,6 +27,11 @@ describe("Voice Receptionist App", () => {
     vi.resetAllMocks();
     vi.mocked(api.fetchHealth).mockResolvedValue(mockHealth);
     vi.mocked(api.fetchModels).mockResolvedValue(mockModels);
+    vi.mocked(api.fetchVoices).mockResolvedValue({
+      default_voice: "en-US-AvaMultilingualNeural",
+      voices: [{ id: "en-US-AvaMultilingualNeural", label: "Ava Neural (US, Warm)" }],
+    });
+    vi.mocked(api.fetchTtsAudio).mockResolvedValue(new Blob(["mp3"], { type: "audio/mpeg" }));
     vi.mocked(api.fetchAppointments).mockResolvedValue([
       {
         confirmation_code: "HV-1042",

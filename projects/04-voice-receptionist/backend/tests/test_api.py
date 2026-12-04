@@ -34,12 +34,32 @@ def _make_client(tmp_path: Path, with_dist: bool = False) -> TestClient:
     return TestClient(create_app(settings))
 
 
-def test_health_and_models(tmp_path: Path) -> None:
+def test_health_and_models(tmp_path: Path, monkeypatch) -> None:
+    from voice_receptionist import tts as tts_module
+
     client = _make_client(tmp_path)
     r_h = client.get("/api/health")
     assert r_h.status_code == 200
     assert r_h.json()["status"] == "ok"
     assert len(client.get("/api/models").json()["models"]) >= 3
+
+    r_v = client.get("/api/voices")
+    assert r_v.status_code == 200
+    assert len(r_v.json()["voices"]) >= 4
+
+    async def _fake_synth(text: str, voice: str = tts_module.DEFAULT_VOICE) -> bytes:
+        if voice not in tts_module.VOICE_MAP:
+            raise ValueError("Unsupported voice")
+        return b"ID3mock-mp3"
+
+    monkeypatch.setattr(tts_module, "synthesize_speech_mp3", _fake_synth)
+    r_tts = client.post("/api/tts", json={"text": "Hello", "voice": tts_module.DEFAULT_VOICE})
+    assert r_tts.status_code == 200
+    assert r_tts.headers["content-type"].startswith("audio/mpeg")
+    assert r_tts.content == b"ID3mock-mp3"
+
+    r_bad = client.post("/api/tts", json={"text": "Hello", "voice": "not-a-voice"})
+    assert r_bad.status_code == 400
 
 
 def test_call_turn_appointments_escalations_and_delete(tmp_path: Path) -> None:

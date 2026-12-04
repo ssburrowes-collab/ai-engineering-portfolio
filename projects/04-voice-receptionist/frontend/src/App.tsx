@@ -5,6 +5,7 @@ import {
   fetchEvalRuns,
   fetchHealth,
   fetchModels,
+  fetchVoices,
 } from "./api";
 import { AppointmentsView } from "./components/AppointmentsView";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -16,6 +17,7 @@ import type {
   EvalRunSummary,
   HealthResponse,
   ModelInfo,
+  VoiceInfo,
 } from "./types";
 
 type Tab = "console" | "appointments" | "evals";
@@ -25,6 +27,8 @@ export default function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [defaultModel, setDefaultModel] = useState("openai/gpt-4o-mini");
+  const [voices, setVoices] = useState<VoiceInfo[]>([]);
+  const [defaultVoice, setDefaultVoice] = useState("en-US-AvaMultilingualNeural");
   const [appointments, setAppointments] = useState<AppointmentRecord[]>([]);
   const [escalations, setEscalations] = useState<EscalationRecord[]>([]);
   const [evalRuns, setEvalRuns] = useState<EvalRunSummary[]>([]);
@@ -34,9 +38,10 @@ export default function App() {
   const loadAll = useCallback(async () => {
     const seq = ++loadSeqRef.current;
     try {
-      const [h, m, a, e, r] = await Promise.all([
+      const [h, m, v, a, e, r] = await Promise.all([
         fetchHealth(),
         fetchModels(),
+        fetchVoices().catch(() => ({ default_voice: "en-US-AvaMultilingualNeural", voices: [] })),
         fetchAppointments(),
         fetchEscalations(),
         fetchEvalRuns(),
@@ -45,6 +50,10 @@ export default function App() {
       setHealth(h);
       setModels(m.models);
       setDefaultModel(m.default_model);
+      if (v) {
+        setVoices(v.voices);
+        setDefaultVoice(v.default_voice);
+      }
       setAppointments(a);
       setEscalations(e);
       setEvalRuns(r);
@@ -110,6 +119,8 @@ export default function App() {
             <VoiceConsoleView
               models={models}
               defaultModel={defaultModel}
+              voices={voices}
+              defaultVoice={defaultVoice}
               onAfterTurn={loadAll}
             />
           </div>

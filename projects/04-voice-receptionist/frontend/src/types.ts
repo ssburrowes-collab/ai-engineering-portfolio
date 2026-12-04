@@ -19,6 +19,16 @@ export interface ModelsResponse {
   models: ModelInfo[];
 }
 
+export interface VoiceInfo {
+  id: string;
+  label: string;
+}
+
+export interface VoicesResponse {
+  default_voice: string;
+  voices: VoiceInfo[];
+}
+
 export interface AppointmentRecord {
   confirmation_code: string;
   patient_name: string;

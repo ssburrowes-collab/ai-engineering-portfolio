@@ -6,6 +6,7 @@ import type {
   HealthResponse,
   ModelsResponse,
   TurnRecord,
+  VoicesResponse,
 } from "./types";
 
 async function jsonFetch<T>(url: string, init?: RequestInit): Promise<T> {
@@ -33,6 +34,22 @@ export async function fetchHealth(): Promise<HealthResponse> {
 
 export async function fetchModels(): Promise<ModelsResponse> {
   return jsonFetch<ModelsResponse>("/api/models");
+}
+
+export async function fetchVoices(): Promise<VoicesResponse> {
+  return jsonFetch<VoicesResponse>("/api/voices");
+}
+
+export async function fetchTtsAudio(text: string, voice: string): Promise<Blob> {
+  const res = await fetch("/api/tts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, voice }),
+  });
+  if (!res.ok) {
+    throw new Error(`TTS HTTP ${res.status}`);
+  }
+  return res.blob();
 }
 
 export async function sendTurn(payload: {

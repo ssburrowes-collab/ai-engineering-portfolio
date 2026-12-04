@@ -8,7 +8,7 @@ from typing import Any
 from eval_harness import EvalStore, compare_runs
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from voice_receptionist.agent import (
@@ -24,6 +24,7 @@ from voice_receptionist.config import Settings, load_settings
 from voice_receptionist.eval_suite import SUITE_NAME, run_receptionist_eval
 from voice_receptionist.models import EvalRunRequest, TurnRequest
 from voice_receptionist.store import ReceptionistStore
+from voice_receptionist import tts as tts_module
 
 
 def _get_agent(settings: Settings) -> ReceptionistProtocol:
@@ -72,6 +73,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "default_model": cfg.default_model,
             "models": [m.model_dump(mode="json") for m in SUPPORTED_CHAT_MODELS],
         }
+
+    @app.get("/api/voices")
+    def list_voices() -> dict[str, Any]:
+        return {
+            "default_voice": tts_module.DEFAULT_VOICE,
+            "voices": list(tts_module.SUPPORTED_VOICES),
+        }
+
+    @app.post("/api/tts")
+    async def synthesize_tts(req: tts_module.TTSRequest) -> Response:
+        try:
+            audio = await tts_module.synthesize_speech_mp3(req.text, req.voice)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except tts_module.TTSError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        return Response(
+            content=audio,
+            media_type="audio/mpeg",
+            headers={"Cache-Control": "no-store"},
+        )
 
     @app.post("/api/calls/turn")
     def post_turn(req: TurnRequest) -> dict[str, Any]:
