@@ -26,14 +26,16 @@ const OVERVIEW_PAYLOAD = {
         prompt_version: "v1",
         mode: "live",
         created_at: "2026-12-01T10:00:00Z",
-        total_cases: 10,
-        passed_cases: 10,
-        pass_rate: 1.0,
+        case_count: 10,
+        passed_count: 10,
         mean_score: 0.99,
         p50_latency_ms: 1200,
         p95_latency_ms: 2100,
+        total_prompt_tokens: 1000,
+        total_completion_tokens: 300,
         total_cost_usd: 0.004,
-        stopped_early_budget: false,
+        aborted_by_budget: false,
+        extra_metrics: {},
       },
     },
     {
@@ -49,14 +51,16 @@ const OVERVIEW_PAYLOAD = {
         prompt_version: "v2_structured",
         mode: "mock",
         created_at: "2026-12-04T10:05:00Z",
-        total_cases: 10,
-        passed_cases: 10,
-        pass_rate: 1.0,
+        case_count: 10,
+        passed_count: 10,
         mean_score: 1.0,
         p50_latency_ms: 40,
         p95_latency_ms: 60,
+        total_prompt_tokens: 0,
+        total_completion_tokens: 0,
         total_cost_usd: 0.0,
-        stopped_early_budget: false,
+        aborted_by_budget: false,
+        extra_metrics: {},
       },
     },
   ],
@@ -73,14 +77,16 @@ const RUNS_PAYLOAD = {
       prompt_version: "v2_structured",
       mode: "mock",
       created_at: "2026-12-04T10:05:00Z",
-      total_cases: 10,
-      passed_cases: 10,
-      pass_rate: 1.0,
+      case_count: 10,
+      passed_count: 10,
       mean_score: 1.0,
       p50_latency_ms: 40,
       p95_latency_ms: 60,
+      total_prompt_tokens: 0,
+      total_completion_tokens: 0,
       total_cost_usd: 0.0,
-      stopped_early_budget: false,
+      aborted_by_budget: false,
+      extra_metrics: {},
     },
     {
       project_id: "05-eval-platform",
@@ -91,14 +97,16 @@ const RUNS_PAYLOAD = {
       prompt_version: "v1_naive",
       mode: "mock",
       created_at: "2026-12-04T10:00:00Z",
-      total_cases: 10,
-      passed_cases: 0,
-      pass_rate: 0.0,
+      case_count: 10,
+      passed_count: 0,
       mean_score: 0.25,
       p50_latency_ms: 35,
       p95_latency_ms: 55,
+      total_prompt_tokens: 0,
+      total_completion_tokens: 0,
       total_cost_usd: 0.0,
-      stopped_early_budget: false,
+      aborted_by_budget: false,
+      extra_metrics: {},
     },
   ],
 };
@@ -108,7 +116,7 @@ afterEach(() => {
 });
 
 describe("Evaluation Platform App", () => {
-  it("renders portfolio overview, runs regression gate, and preserves max_cost_usd=0 in Prompt A/B Lab", async () => {
+  it("renders real eval_harness contract, runs regression gate, and preserves max_cost_usd=0", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.endsWith("/api/health")) {
@@ -161,20 +169,24 @@ describe("Evaluation Platform App", () => {
         const body = JSON.parse(String(init?.body ?? "{}"));
         expect(body.max_cost_usd).toBe(0);
         return mockJson({
-          run_id: "ab-new",
-          suite_name: "prompt-ab-golden-v1",
-          model: "openai/gpt-4o-mini",
-          prompt_version: "v2_structured",
-          mode: "mock",
-          created_at: "2026-12-04T10:10:00Z",
-          total_cases: 10,
-          passed_cases: 0,
-          pass_rate: 0.0,
-          mean_score: undefined,
-          p50_latency_ms: 0,
-          p95_latency_ms: 0,
-          total_cost_usd: 0.0,
-          stopped_early_budget: true,
+          summary: {
+            run_id: "ab-new",
+            suite_name: "prompt-ab-golden-v1",
+            model: "openai/gpt-4o-mini",
+            prompt_version: "v2_structured",
+            mode: "mock",
+            created_at: "2026-12-04T10:10:00Z",
+            case_count: 10,
+            passed_count: 0,
+            mean_score: undefined,
+            p50_latency_ms: 0,
+            p95_latency_ms: 0,
+            total_prompt_tokens: 0,
+            total_completion_tokens: 0,
+            total_cost_usd: 0.0,
+            aborted_by_budget: true,
+            extra_metrics: {},
+          },
           results: [],
         });
       }
@@ -186,10 +198,14 @@ describe("Evaluation Platform App", () => {
     render(<App />);
 
     expect(await screen.findByText("Build 1: Invoice Processor")).toBeInTheDocument();
-    expect(screen.getAllByText("Build 5: Prompt A/B Lab").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/100%/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/\(10\/10\)/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Compare & Gate" }));
     await user.selectOptions(screen.getByLabelText("Project"), "05-eval-platform");
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Evaluate regression gate" })).not.toBeDisabled();
+    });
     await user.click(screen.getByRole("button", { name: "Evaluate regression gate" }));
 
     expect(await screen.findByTestId("gate-verdict-badge")).toHaveTextContent("PASS");
@@ -203,6 +219,7 @@ describe("Evaluation Platform App", () => {
 
     await waitFor(() => {
       expect(screen.getByText("Budget Cap Reached")).toBeInTheDocument();
+      expect(screen.getByText("ab-new")).toBeInTheDocument();
     });
   });
 });

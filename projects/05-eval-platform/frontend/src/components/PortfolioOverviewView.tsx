@@ -1,5 +1,11 @@
 import { Activity, AlertTriangle, CheckCircle2, Database } from "lucide-react";
-import { fmtNum, fmtPct, type ProjectEvalOverview, type ProjectRunSummary } from "../types";
+import {
+  fmtNum,
+  fmtPct,
+  passRate,
+  type ProjectEvalOverview,
+  type ProjectRunSummary,
+} from "../types";
 
 interface Props {
   projects: ProjectEvalOverview[];
@@ -57,6 +63,7 @@ export function PortfolioOverviewView({
             <tbody>
               {projects.map((p) => {
                 const latest = p.latest_run;
+                const pr = latest ? passRate(latest) : null;
                 return (
                   <tr key={p.project_id}>
                     <td>
@@ -72,7 +79,7 @@ export function PortfolioOverviewView({
                       {latest ? (
                         <div className="row" style={{ gap: 6 }}>
                           <code>{latest.prompt_version}</code>
-                          {latest.stopped_early_budget && (
+                          {latest.aborted_by_budget && (
                             <span className="badge badge-warn">Budget Cap Reached</span>
                           )}
                         </div>
@@ -81,15 +88,9 @@ export function PortfolioOverviewView({
                       )}
                     </td>
                     <td>
-                      {latest ? (
-                        <span
-                          className={`badge ${
-                            typeof latest.pass_rate === "number" && latest.pass_rate >= 0.8
-                              ? "badge-ok"
-                              : "badge-warn"
-                          }`}
-                        >
-                          {fmtPct(latest.pass_rate)}
+                      {latest && pr !== null ? (
+                        <span className={`badge ${pr >= 0.8 ? "badge-ok" : "badge-warn"}`}>
+                          {fmtPct(pr)}
                         </span>
                       ) : (
                         "-"
@@ -140,33 +141,36 @@ export function PortfolioOverviewView({
                 </tr>
               </thead>
               <tbody>
-                {runs.slice(0, 15).map((r) => (
-                  <tr key={`${r.project_id}-${r.run_id}`}>
-                    <td>{r.project_label}</td>
-                    <td>
-                      <code>{r.run_id}</code>
-                    </td>
-                    <td>
-                      <code>{r.model}</code>
-                    </td>
-                    <td>
-                      <code>{r.prompt_version}</code>
-                    </td>
-                    <td>{r.mode}</td>
-                    <td>
-                      <span className="inline-status">
-                        {typeof r.pass_rate === "number" && r.pass_rate >= 0.8 ? (
-                          <CheckCircle2 size={14} className="icon-ok" />
-                        ) : (
-                          <AlertTriangle size={14} className="icon-warn" />
-                        )}
-                        {fmtPct(r.pass_rate)} ({r.passed_cases}/{r.total_cases})
-                      </span>
-                    </td>
-                    <td>{fmtNum(r.mean_score, 3)}</td>
-                    <td>${fmtNum(r.total_cost_usd, 4)}</td>
-                  </tr>
-                ))}
+                {runs.slice(0, 15).map((r) => {
+                  const pr = passRate(r);
+                  return (
+                    <tr key={`${r.project_id}-${r.run_id}`}>
+                      <td>{r.project_label}</td>
+                      <td>
+                        <code>{r.run_id}</code>
+                      </td>
+                      <td>
+                        <code>{r.model}</code>
+                      </td>
+                      <td>
+                        <code>{r.prompt_version}</code>
+                      </td>
+                      <td>{r.mode}</td>
+                      <td>
+                        <span className="inline-status">
+                          {pr >= 0.8 ? (
+                            <CheckCircle2 size={14} className="icon-ok" />
+                          ) : (
+                            <AlertTriangle size={14} className="icon-warn" />
+                          )}
+                          {fmtPct(pr)} ({r.passed_count}/{r.case_count})
+                        </span>
+                      </td>
+                      <td>{fmtNum(r.mean_score, 3)}</td>
+                      <td>${fmtNum(r.total_cost_usd, 4)}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

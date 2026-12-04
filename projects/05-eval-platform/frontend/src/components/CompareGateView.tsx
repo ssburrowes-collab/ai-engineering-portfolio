@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ShieldAlert, ShieldCheck } from "lucide-react";
-import { evaluateGate } from "../api";
+import { evaluateGate, listRuns } from "../api";
 import {
   fmtPct,
+  passRate,
   type GatePolicy,
   type GateVerdict,
   type ProjectEvalOverview,
@@ -11,58 +12,117 @@ import {
 
 interface Props {
   projects: ProjectEvalOverview[];
-  runs: ProjectRunSummary[];
   initialProjectId?: string;
+  refreshToken: number;
 }
 
-const DEFAULT_POLICY: GatePolicy = {
-  min_pass_rate: 0.8,
-  max_score_drop: 0.05,
-  max_p50_latency_increase_ms: 1000,
-  max_cost_usd: 0.25,
+interface PolicyStrings {
+  min_pass_rate: string;
+  max_score_drop: string;
+  max_p50_latency_increase_ms: string;
+  max_cost_usd: string;
+}
+
+const DEFAULT_POLICY_STRINGS: PolicyStrings = {
+  min_pass_rate: "0.80",
+  max_score_drop: "0.05",
+  max_p50_latency_increase_ms: "1000",
+  max_cost_usd: "0.25",
 };
 
-export function CompareGateView({ projects, runs, initialProjectId }: Props) {
+export function CompareGateView({ projects, initialProjectId, refreshToken }: Props) {
   const [projectId, setProjectId] = useState<string>(
     initialProjectId || projects[0]?.project_id || "05-eval-platform",
   );
+  const [projectRuns, setProjectRuns] = useState<ProjectRunSummary[]>([]);
   const [baselineId, setBaselineId] = useState<string>("");
   const [candidateId, setCandidateId] = useState<string>("");
-  const [policy, setPolicy] = useState<GatePolicy>(DEFAULT_POLICY);
+  const [policyInputs, setPolicyInputs] = useState<PolicyStrings>(DEFAULT_POLICY_STRINGS);
   const [verdict, setVerdict] = useState<GateVerdict | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const runsSeqRef = useRef(0);
+  const evalSeqRef = useRef(0);
+
   useEffect(() => {
     if (initialProjectId) {
       setProjectId(initialProjectId);
+      setVerdict(null);
+      evalSeqRef.current += 1;
     }
   }, [initialProjectId]);
 
-  const projectRuns = runs.filter((r) => r.project_id === projectId);
-
   useEffect(() => {
-    const ids = new Set(projectRuns.map((r) => r.run_id));
-    if (projectRuns.length >= 2) {
-      if (!candidateId || !ids.has(candidateId)) {
-        setCandidateId(projectRuns[0].run_id);
-      }
-      if (!baselineId || !ids.has(baselineId)) {
-        setBaselineId(projectRuns[1].run_id);
-      }
-    } else if (projectRuns.length === 1) {
-      if (!candidateId || !ids.has(candidateId)) setCandidateId(projectRuns[0].run_id);
-      if (!baselineId || !ids.has(baselineId)) setBaselineId(projectRuns[0].run_id);
-    } else {
-      setBaselineId("");
-      setCandidateId("");
+    if (!projectId) return;
+    const seq = ++runsSeqRef.current;
+    let active = true;
+    void listRuns(projectId, 100)
+      .then((res) => {
+        if (!active || seq !== runsSeqRef.current) return;
+        const fetched = res.runs;
+        setProjectRuns(fetched);
+        const ids = new Set(fetched.map((r) => r.run_id));
+        if (fetched.length >= 2) {
+          setCandidateId((prev) => (prev && ids.has(prev) ? prev : fetched[0].run_id));
+          setBaselineId((prev) =>
+            prev && ids.has(prev) && prev !== fetched[0].run_id ? prev : fetched[1].run_id,
+          );
+        } else if (fetched.length === 1) {
+          setCandidateId(fetched[0].run_id);
+          setBaselineId(fetched[0].run_id);
+        } else {
+          setCandidateId("");
+          setBaselineId("");
+        }
+      })
+      .catch((err) => {
+        if (!active || seq !== runsSeqRef.current) return;
+        setError(err instanceof Error ? err.message : String(err));
+      });
+    return () => {
+      active = false;
+    };
+  }, [projectId, refreshToken]);
+
+  function parsePolicy(): GatePolicy | null {
+    const minPass = Number(policyInputs.min_pass_rate);
+    const maxDrop = Number(policyInputs.max_score_drop);
+    const maxLat = Number(policyInputs.max_p50_latency_increase_ms);
+    const maxCost = Number(policyInputs.max_cost_usd);
+
+    if (!Number.isFinite(minPass) || minPass < 0 || minPass > 1) {
+      setError("Min pass rate must be between 0 and 1.");
+      return null;
     }
-  }, [projectId, runs]);
+    if (!Number.isFinite(maxDrop) || maxDrop < 0 || maxDrop > 1) {
+      setError("Max score drop must be between 0 and 1.");
+      return null;
+    }
+    if (!Number.isFinite(maxLat) || !Number.isInteger(maxLat) || maxLat < 0) {
+      setError("Max p50 latency delta must be a non-negative integer.");
+      return null;
+    }
+    if (!Number.isFinite(maxCost) || maxCost < 0) {
+      setError("Max run cost must be a non-negative number.");
+      return null;
+    }
+    return {
+      min_pass_rate: minPass,
+      max_score_drop: maxDrop,
+      max_p50_latency_increase_ms: maxLat,
+      max_cost_usd: maxCost,
+    };
+  }
 
   async function handleEvaluate() {
     if (!baselineId || !candidateId) return;
-    setBusy(true);
     setError(null);
+    const policy = parsePolicy();
+    if (!policy) return;
+
+    const seq = ++evalSeqRef.current;
+    setBusy(true);
     try {
       const res = await evaluateGate({
         project_id: projectId,
@@ -70,12 +130,21 @@ export function CompareGateView({ projects, runs, initialProjectId }: Props) {
         candidate_run_id: candidateId,
         policy,
       });
+      if (seq !== evalSeqRef.current) return;
       setVerdict(res);
     } catch (err) {
+      if (seq !== evalSeqRef.current) return;
       setError(err instanceof Error ? err.message : String(err));
     } finally {
-      setBusy(false);
+      if (seq === evalSeqRef.current) {
+        setBusy(false);
+      }
     }
+  }
+
+  function updatePolicyField(key: keyof PolicyStrings, value: string) {
+    setPolicyInputs((prev) => ({ ...prev, [key]: value }));
+    setVerdict(null);
   }
 
   return (
@@ -91,6 +160,7 @@ export function CompareGateView({ projects, runs, initialProjectId }: Props) {
               onChange={(e) => {
                 setProjectId(e.target.value);
                 setVerdict(null);
+                evalSeqRef.current += 1;
               }}
             >
               {projects.map((p) => (
@@ -106,12 +176,15 @@ export function CompareGateView({ projects, runs, initialProjectId }: Props) {
             <select
               aria-label="Baseline run"
               value={baselineId}
-              onChange={(e) => setBaselineId(e.target.value)}
+              onChange={(e) => {
+                setBaselineId(e.target.value);
+                setVerdict(null);
+              }}
               disabled={projectRuns.length === 0}
             >
               {projectRuns.map((r) => (
                 <option key={r.run_id} value={r.run_id}>
-                  {r.run_id} ({r.prompt_version} / {r.model} / {fmtPct(r.pass_rate)})
+                  {r.run_id} ({r.prompt_version} / {r.model} / {fmtPct(passRate(r))})
                 </option>
               ))}
             </select>
@@ -122,12 +195,15 @@ export function CompareGateView({ projects, runs, initialProjectId }: Props) {
             <select
               aria-label="Candidate run"
               value={candidateId}
-              onChange={(e) => setCandidateId(e.target.value)}
+              onChange={(e) => {
+                setCandidateId(e.target.value);
+                setVerdict(null);
+              }}
               disabled={projectRuns.length === 0}
             >
               {projectRuns.map((r) => (
                 <option key={r.run_id} value={r.run_id}>
-                  {r.run_id} ({r.prompt_version} / {r.model} / {fmtPct(r.pass_rate)})
+                  {r.run_id} ({r.prompt_version} / {r.model} / {fmtPct(passRate(r))})
                 </option>
               ))}
             </select>
@@ -143,10 +219,8 @@ export function CompareGateView({ projects, runs, initialProjectId }: Props) {
               step="0.05"
               min="0"
               max="1"
-              value={policy.min_pass_rate}
-              onChange={(e) =>
-                setPolicy((p) => ({ ...p, min_pass_rate: Number(e.target.value) }))
-              }
+              value={policyInputs.min_pass_rate}
+              onChange={(e) => updatePolicyField("min_pass_rate", e.target.value)}
             />
           </label>
           <label className="field">
@@ -156,10 +230,8 @@ export function CompareGateView({ projects, runs, initialProjectId }: Props) {
               step="0.01"
               min="0"
               max="1"
-              value={policy.max_score_drop}
-              onChange={(e) =>
-                setPolicy((p) => ({ ...p, max_score_drop: Number(e.target.value) }))
-              }
+              value={policyInputs.max_score_drop}
+              onChange={(e) => updatePolicyField("max_score_drop", e.target.value)}
             />
           </label>
           <label className="field">
@@ -168,13 +240,8 @@ export function CompareGateView({ projects, runs, initialProjectId }: Props) {
               type="number"
               step="50"
               min="0"
-              value={policy.max_p50_latency_increase_ms}
-              onChange={(e) =>
-                setPolicy((p) => ({
-                  ...p,
-                  max_p50_latency_increase_ms: Number(e.target.value),
-                }))
-              }
+              value={policyInputs.max_p50_latency_increase_ms}
+              onChange={(e) => updatePolicyField("max_p50_latency_increase_ms", e.target.value)}
             />
           </label>
           <label className="field">
@@ -183,10 +250,8 @@ export function CompareGateView({ projects, runs, initialProjectId }: Props) {
               type="number"
               step="0.05"
               min="0"
-              value={policy.max_cost_usd}
-              onChange={(e) =>
-                setPolicy((p) => ({ ...p, max_cost_usd: Number(e.target.value) }))
-              }
+              value={policyInputs.max_cost_usd}
+              onChange={(e) => updatePolicyField("max_cost_usd", e.target.value)}
             />
           </label>
         </div>

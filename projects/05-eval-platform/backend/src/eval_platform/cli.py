@@ -7,6 +7,7 @@ import sys
 from typing import Sequence
 
 from eval_harness import compare_runs
+from pydantic import ValidationError
 
 from eval_platform.config import load_settings
 from eval_platform.experiments import run_prompt_ab_eval
@@ -32,6 +33,8 @@ def build_parser() -> argparse.ArgumentParser:
     gate_p.add_argument("--candidate", default=None)
     gate_p.add_argument("--min-pass-rate", type=float, default=0.80)
     gate_p.add_argument("--max-score-drop", type=float, default=0.05)
+    gate_p.add_argument("--max-p50-latency-increase-ms", type=int, default=1000)
+    gate_p.add_argument("--max-cost-usd", type=float, default=0.25)
 
     cmp_p = sub.add_parser("compare", help="Compare two runs for a project")
     cmp_p.add_argument("--project", default="05-eval-platform")
@@ -51,14 +54,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             print("Error: OPENROUTER_API_KEY is not set.", file=sys.stderr)
             return 1
         model = args.model or settings.default_model
-        report = run_prompt_ab_eval(
-            settings,
-            model=model,
-            prompt_version=args.prompt_version,
-            mode=args.mode,
-            use_llm_judge=args.llm_judge,
-            max_cost_usd=args.max_cost_usd,
-        )
+        try:
+            report = run_prompt_ab_eval(
+                settings,
+                model=model,
+                prompt_version=args.prompt_version,
+                mode=args.mode,
+                use_llm_judge=args.llm_judge,
+                max_cost_usd=args.max_cost_usd,
+            )
+        except (ValueError, FileNotFoundError) as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 1
         s = report.summary
         pr = (s.passed_count / s.case_count) if s.case_count else 0.0
         print(
@@ -74,16 +81,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     reg = EvalRegistry(settings)
 
     if args.command in ("compare", "gate"):
-        if args.baseline and args.candidate:
-            base = reg.get_run(args.project, args.baseline)
-            cand = reg.get_run(args.project, args.candidate)
-        else:
-            runs = reg.list_runs(project_id=args.project, limit=2)
-            if len(runs) < 2:
-                print(f"Need at least 2 runs in {args.project}.", file=sys.stderr)
-                return 1
-            cand = reg.get_run(args.project, str(runs[0]["run_id"]))
-            base = reg.get_run(args.project, str(runs[1]["run_id"]))
+        if bool(args.baseline) != bool(args.candidate):
+            print("Error: --baseline and --candidate must be provided together.", file=sys.stderr)
+            return 1
+        try:
+            if args.baseline and args.candidate:
+                base = reg.get_run(args.project, args.baseline)
+                cand = reg.get_run(args.project, args.candidate)
+            else:
+                runs = reg.list_runs(project_id=args.project, limit=2)
+                if len(runs) < 2:
+                    print(f"Need at least 2 runs in {args.project}.", file=sys.stderr)
+                    return 1
+                cand = reg.get_run(args.project, str(runs[0]["run_id"]))
+                base = reg.get_run(args.project, str(runs[1]["run_id"]))
+        except KeyError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 1
         if base is None or cand is None:
             print("Run not found.", file=sys.stderr)
             return 1
@@ -98,7 +112,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             return 0
 
-        policy = GatePolicy(min_pass_rate=args.min_pass_rate, max_score_drop=args.max_score_drop)
+        try:
+            policy = GatePolicy(
+                min_pass_rate=args.min_pass_rate,
+                max_score_drop=args.max_score_drop,
+                max_p50_latency_increase_ms=args.max_p50_latency_increase_ms,
+                max_cost_usd=args.max_cost_usd,
+            )
+        except ValidationError as exc:
+            print(f"Invalid gate policy: {exc}", file=sys.stderr)
+            return 1
         verdict = evaluate_regression_gate(base, cand, policy)
         print(verdict.markdown_report)
         return 0 if verdict.passed else 2

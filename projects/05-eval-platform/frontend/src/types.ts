@@ -19,15 +19,17 @@ export interface EvalRunSummary {
   model: string;
   prompt_version: string;
   mode: string;
-  created_at: string;
-  total_cases: number;
-  passed_cases: number;
-  pass_rate: number;
+  case_count: number;
+  passed_count: number;
   mean_score: number;
   p50_latency_ms: number;
   p95_latency_ms: number;
+  total_prompt_tokens: number;
+  total_completion_tokens: number;
   total_cost_usd: number;
-  stopped_early_budget: boolean;
+  aborted_by_budget: boolean;
+  created_at: string;
+  extra_metrics?: Record<string, number>;
 }
 
 export interface ProjectRunSummary extends EvalRunSummary {
@@ -48,14 +50,30 @@ export interface EvalCaseResult {
   case_id: string;
   passed: boolean;
   score: number;
+  field_scores: Record<string, number>;
+  predicted: Record<string, unknown>;
+  expected: Record<string, unknown>;
   latency_ms: number;
+  prompt_tokens: number;
+  completion_tokens: number;
   cost_usd: number;
-  details: Record<string, unknown>;
   error?: string | null;
+  tags: string[];
 }
 
-export interface EvalRunReport extends EvalRunSummary {
+export interface EvalRunReport {
+  summary: EvalRunSummary;
   results: EvalCaseResult[];
+}
+
+export interface EvalComparison {
+  baseline: EvalRunSummary;
+  candidate: EvalRunSummary;
+  score_delta: number;
+  latency_p50_delta_ms: number;
+  cost_delta_usd: number;
+  case_diffs: Record<string, unknown>[];
+  markdown_report: string;
 }
 
 export interface GatePolicy {
@@ -88,6 +106,14 @@ export interface ExperimentRunRequest {
   model?: string;
   use_llm_judge: boolean;
   max_cost_usd?: number;
+}
+
+export function passRate(summary: Pick<EvalRunSummary, "case_count" | "passed_count"> | null | undefined): number {
+  if (!summary || typeof summary.case_count !== "number" || summary.case_count <= 0) {
+    return 0;
+  }
+  const passed = typeof summary.passed_count === "number" ? summary.passed_count : 0;
+  return passed / summary.case_count;
 }
 
 export function fmtNum(value: unknown, digits = 2, fallback = "-"): string {

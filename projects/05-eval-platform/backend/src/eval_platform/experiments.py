@@ -107,8 +107,9 @@ def score_ab_prediction(
     )
     routing_score = 0.5 * priority_ok + 0.5 * owner_ok
 
-    judge_score = term_score
-    if judge is not None:
+    if "judge_score" in predicted and isinstance(predicted["judge_score"], (int, float)):
+        judge_score = float(predicted["judge_score"])
+    elif judge is not None:
         j_res = judge.judge(
             question=str(predicted.get("ticket", "")),
             answer=raw,
@@ -116,6 +117,8 @@ def score_ab_prediction(
             required_terms=list(expected.get("required_terms", [])),
         )
         judge_score = j_res.score
+    else:
+        judge_score = term_score
 
     total = round(0.35 * schema_score + 0.35 * routing_score + 0.20 * term_score + 0.10 * judge_score, 4)
     passed = total >= 0.80 and schema_score == 1.0 and routing_score == 1.0
@@ -156,39 +159,42 @@ def run_prompt_ab_eval(
     mode: str = "mock",
     use_llm_judge: bool = False,
     max_cost_usd: float | None = None,
+    client: Any | None = None,
 ) -> EvalRunReport:
     if mode not in ("mock", "live"):
         raise ValueError(f"Unsupported mode: {mode}")
     if model not in MODEL_MAP:
         raise ValueError(f"Unsupported model '{model}'. Allowed: {', '.join(MODEL_MAP)}.")
-    if mode == "live" and not settings.openrouter_api_key:
+    if mode == "live" and not settings.openrouter_api_key and client is None:
         raise ValueError("OPENROUTER_API_KEY is required for live mode")
 
     system_prompt = _load_prompt(settings.prompts_dir, prompt_version)
     cases = load_ab_cases(settings.dataset_dir)
     budget = settings.eval_max_cost_usd if max_cost_usd is None else max_cost_usd
 
-    client = (
+    owns_client = mode == "live" and client is None
+    active_client = (
         OpenAI(base_url="https://openrouter.ai/api/v1", api_key=settings.openrouter_api_key, timeout=20.0)
-        if mode == "live"
+        if owns_client
+        else client
+    )
+    live_judge: OpenRouterJudge | None = (
+        OpenRouterJudge(api_key=settings.openrouter_api_key, model=model, client=active_client)
+        if (mode == "live" and use_llm_judge)
         else None
     )
-    judge: JudgeProtocol = (
-        OpenRouterJudge(api_key=settings.openrouter_api_key, model=model, client=client)
-        if (mode == "live" and use_llm_judge)
-        else MockJudge()
-    )
+    fallback_judge = MockJudge()
 
     def predictor(case: EvalCase) -> PredictionOutput:
         ticket = str(case.input_ref)
         started = time.perf_counter()
-        if mode == "mock" or client is None:
+        if mode == "mock" or active_client is None:
             raw = _mock_generate(ticket, prompt_version)
             return PredictionOutput(
                 predicted={"ticket": ticket, "raw_output": raw},
                 latency_ms=int((time.perf_counter() - started) * 1000),
             )
-        resp = client.chat.completions.create(
+        resp = active_client.chat.completions.create(
             model=model,
             messages=[
                 {"role": "system", "content": system_prompt},
@@ -200,27 +206,50 @@ def run_prompt_ab_eval(
         usage = getattr(resp, "usage", None)
         pt = int(getattr(usage, "prompt_tokens", 0) or 0)
         ct = int(getattr(usage, "completion_tokens", 0) or 0)
+        cost = compute_cost_usd(model, pt, ct)
+
+        predicted_payload: dict[str, Any] = {"ticket": ticket, "raw_output": raw}
+        if live_judge is not None:
+            j_res = live_judge.judge(
+                question=ticket,
+                answer=raw,
+                rubric=str(case.expected.get("rubric", "")),
+                required_terms=list(case.expected.get("required_terms", [])),
+            )
+            pt += j_res.prompt_tokens
+            ct += j_res.completion_tokens
+            cost += j_res.cost_usd
+            predicted_payload["judge_score"] = j_res.score
+            predicted_payload["judge_rationale"] = j_res.rationale
+
         return PredictionOutput(
-            predicted={"ticket": ticket, "raw_output": raw},
+            predicted=predicted_payload,
             latency_ms=int((time.perf_counter() - started) * 1000),
             prompt_tokens=pt,
             completion_tokens=ct,
-            cost_usd=compute_cost_usd(model, pt, ct),
+            cost_usd=cost,
         )
 
     def scorer(case: EvalCase, pred: PredictionOutput) -> ScorerResult:
-        return score_ab_prediction(case.expected, pred.predicted, judge=judge)
+        return score_ab_prediction(case.expected, pred.predicted, judge=fallback_judge)
 
-    report = run_eval_suite(
-        suite_name=SUITE_NAME,
-        cases=cases,
-        predictor=predictor,
-        scorer=scorer,
-        model=model,
-        prompt_version=prompt_version,
-        mode=mode,  # type: ignore[arg-type]
-        max_cost_usd=budget,
-        extra_metrics_fn=_extra_metrics,
-    )
+    try:
+        report = run_eval_suite(
+            suite_name=SUITE_NAME,
+            cases=cases,
+            predictor=predictor,
+            scorer=scorer,
+            model=model,
+            prompt_version=prompt_version,
+            mode=mode,  # type: ignore[arg-type]
+            max_cost_usd=budget,
+            extra_metrics_fn=_extra_metrics,
+        )
+    finally:
+        if owns_client and active_client is not None:
+            close_fn = getattr(active_client, "close", None)
+            if callable(close_fn):
+                close_fn()
+
     EvalStore(settings.db_path).save_run(report)
     return report

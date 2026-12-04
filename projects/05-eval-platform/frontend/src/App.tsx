@@ -23,6 +23,7 @@ export function App() {
   const [selectedCompareProject, setSelectedCompareProject] = useState<string | undefined>(
     undefined,
   );
+  const [refreshToken, setRefreshToken] = useState<number>(0);
   const [startupError, setStartupError] = useState<string | null>(null);
 
   const loadSeqRef = useRef(0);
@@ -42,6 +43,7 @@ export function App() {
       setDefaultModel(m.default_model);
       setProjects(ov.projects);
       setRuns(r.runs);
+      setRefreshToken((n) => n + 1);
       setStartupError(null);
     } catch (err) {
       if (seq !== loadSeqRef.current) return;
@@ -68,7 +70,9 @@ export function App() {
               ? `${health.project_count} portfolio builds tracked | ${health.total_runs} runs | OpenRouter ${
                   health.openrouter_configured ? "configured" : "offline"
                 }`
-              : "Connecting to evaluation API..."}
+              : startupError
+                ? "Evaluation API unreachable"
+                : "Connecting to evaluation API..."}
           </div>
         </div>
         <nav className="nav-tabs" aria-label="Primary navigation">
@@ -104,21 +108,21 @@ export function App() {
 
       <main>
         <ErrorBoundary>
-          {tab === "overview" && (
+          <div hidden={tab !== "overview"}>
             <PortfolioOverviewView
               projects={projects}
               runs={runs}
               onSelectProjectForCompare={handleSelectProjectForCompare}
             />
-          )}
-          {tab === "compare" && (
+          </div>
+          <div hidden={tab !== "compare"}>
             <CompareGateView
               projects={projects}
-              runs={runs}
               initialProjectId={selectedCompareProject}
+              refreshToken={refreshToken}
             />
-          )}
-          {tab === "lab" && (
+          </div>
+          <div hidden={tab !== "lab"}>
             <ExperimentLabView
               models={models}
               defaultModel={defaultModel}
@@ -127,7 +131,7 @@ export function App() {
                 void loadAll();
               }}
             />
-          )}
+          </div>
         </ErrorBoundary>
       </main>
     </div>

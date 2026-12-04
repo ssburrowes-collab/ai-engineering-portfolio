@@ -20,7 +20,33 @@ def evaluate_regression_gate(
     score_drop = round(base_s.mean_score - cand_s.mean_score, 4)
     p50_increase = diff.latency_p50_delta_ms
 
+    base_map = {r.case_id: r for r in baseline.results}
+    cand_map = {r.case_id: r for r in candidate.results}
+    missing_cases = [cid for cid in base_map if cid not in cand_map]
+
+    suite_matches = base_s.suite_name == cand_s.suite_name
+    run_complete = (
+        not cand_s.aborted_by_budget
+        and cand_s.case_count > 0
+        and len(missing_cases) == 0
+    )
+
     checks = [
+        GateCheckResult(
+            name="suite_match",
+            passed=suite_matches,
+            actual=f"{base_s.suite_name} vs {cand_s.suite_name}",
+            threshold="matching suite_name",
+        ),
+        GateCheckResult(
+            name="run_complete",
+            passed=run_complete,
+            actual=(
+                f"cases={cand_s.case_count}/{base_s.case_count}, "
+                f"aborted={cand_s.aborted_by_budget}, missing={len(missing_cases)}"
+            ),
+            threshold="not aborted, case_count > 0, 0 missing baseline cases",
+        ),
         GateCheckResult(
             name="min_pass_rate",
             passed=cand_pass_rate >= policy.min_pass_rate,
@@ -47,9 +73,8 @@ def evaluate_regression_gate(
         ),
     ]
 
-    regressed: list[str] = []
+    regressed: list[str] = list(missing_cases)
     improved: list[str] = []
-    base_map = {r.case_id: r for r in baseline.results}
     for cr in candidate.results:
         br = base_map.get(cr.case_id)
         if br is None:

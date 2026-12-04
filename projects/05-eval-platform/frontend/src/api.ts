@@ -1,4 +1,5 @@
 import type {
+  EvalComparison,
   EvalRunReport,
   ExperimentRunRequest,
   GatePolicy,
@@ -64,6 +65,23 @@ export function listRuns(projectId?: string, limit = 100): Promise<{ runs: Proje
   if (projectId) params.set("project_id", projectId);
   params.set("limit", String(limit));
   return apiFetch(`/api/runs?${params.toString()}`);
+}
+
+export function getRun(projectId: string, runId: string): Promise<EvalRunReport> {
+  return apiFetch(`/api/runs/${encodeURIComponent(projectId)}/${encodeURIComponent(runId)}`);
+}
+
+export function compareRunsApi(
+  projectId: string,
+  baseline: string,
+  candidate: string,
+): Promise<EvalComparison> {
+  const params = new URLSearchParams({
+    project_id: projectId,
+    baseline,
+    candidate,
+  });
+  return apiFetch(`/api/compare?${params.toString()}`);
 }
 
 export function evaluateGate(payload: {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { FlaskConical } from "lucide-react";
 import { runExperiment } from "../api";
-import { fmtNum, fmtPct, type EvalRunReport, type ModelInfo } from "../types";
+import { fmtNum, fmtPct, passRate, type EvalRunReport, type ModelInfo } from "../types";
 
 interface Props {
   models: ModelInfo[];
@@ -21,6 +21,7 @@ export function ExperimentLabView({
     "v2_structured",
   );
   const [model, setModel] = useState<string>(defaultModel || "openai/gpt-4o-mini");
+  const [modelTouched, setModelTouched] = useState(false);
   const [useLlmJudge, setUseLlmJudge] = useState<boolean>(false);
   const [maxCostStr, setMaxCostStr] = useState<string>("0.25");
   const [busy, setBusy] = useState(false);
@@ -28,10 +29,10 @@ export function ExperimentLabView({
   const [report, setReport] = useState<EvalRunReport | null>(null);
 
   useEffect(() => {
-    if (defaultModel && !model) {
+    if (defaultModel && !modelTouched) {
       setModel(defaultModel);
     }
-  }, [defaultModel, model]);
+  }, [defaultModel, modelTouched]);
 
   async function handleRun() {
     setBusy(true);
@@ -48,7 +49,7 @@ export function ExperimentLabView({
         mode,
         prompt_version: promptVersion,
         model,
-        use_llm_judge: useLlmJudge,
+        use_llm_judge: mode === "live" ? useLlmJudge : false,
         max_cost_usd: parsedMaxCost,
       });
       setReport(res);
@@ -59,6 +60,9 @@ export function ExperimentLabView({
       setBusy(false);
     }
   }
+
+  const summary = report?.summary;
+  const pr = summary ? passRate(summary) : 0;
 
   return (
     <div>
@@ -91,7 +95,11 @@ export function ExperimentLabView({
             <select
               aria-label="Mode"
               value={mode}
-              onChange={(e) => setMode(e.target.value as "mock" | "live")}
+              onChange={(e) => {
+                const next = e.target.value as "mock" | "live";
+                setMode(next);
+                if (next === "mock") setUseLlmJudge(false);
+              }}
             >
               <option value="mock">mock (offline deterministic)</option>
               <option value="live" disabled={!openrouterConfigured}>
@@ -105,7 +113,10 @@ export function ExperimentLabView({
             <select
               aria-label="Model"
               value={model}
-              onChange={(e) => setModel(e.target.value)}
+              onChange={(e) => {
+                setModelTouched(true);
+                setModel(e.target.value);
+              }}
             >
               {models.length > 0 ? (
                 models.map((m) => (
@@ -136,10 +147,11 @@ export function ExperimentLabView({
           <label className="checkbox-label">
             <input
               type="checkbox"
-              checked={useLlmJudge}
+              disabled={mode === "mock"}
+              checked={mode === "live" && useLlmJudge}
               onChange={(e) => setUseLlmJudge(e.target.checked)}
             />
-            <span>Include LLM-as-Judge rubric (25% score weight)</span>
+            <span>Include LLM-as-Judge rubric (10% score weight, live mode only)</span>
           </label>
         </div>
 
@@ -161,24 +173,18 @@ export function ExperimentLabView({
         )}
       </div>
 
-      {report && (
+      {report && summary && (
         <div className="card">
           <div className="row" style={{ justifyContent: "space-between", marginBottom: 12 }}>
             <h3 style={{ margin: 0 }}>
-              Run <code>{report.run_id}</code> ({report.prompt_version} / {report.model})
+              Run <code>{summary.run_id}</code> ({summary.prompt_version} / {summary.model})
             </h3>
             <div className="row">
-              {report.stopped_early_budget && (
+              {summary.aborted_by_budget && (
                 <span className="badge badge-warn">Budget Cap Reached</span>
               )}
-              <span
-                className={`badge ${
-                  typeof report.pass_rate === "number" && report.pass_rate >= 0.8
-                    ? "badge-ok"
-                    : "badge-warn"
-                }`}
-              >
-                Pass rate {fmtPct(report.pass_rate)}
+              <span className={`badge ${pr >= 0.8 ? "badge-ok" : "badge-warn"}`}>
+                Pass rate {fmtPct(pr)}
               </span>
             </div>
           </div>
@@ -187,20 +193,20 @@ export function ExperimentLabView({
             <div className="kpi-mini">
               <div className="muted small">Passed</div>
               <div className="kpi-value-sm">
-                {report.passed_cases}/{report.total_cases}
+                {summary.passed_count}/{summary.case_count}
               </div>
             </div>
             <div className="kpi-mini">
               <div className="muted small">Mean score</div>
-              <div className="kpi-value-sm">{fmtNum(report.mean_score, 3)}</div>
+              <div className="kpi-value-sm">{fmtNum(summary.mean_score, 3)}</div>
             </div>
             <div className="kpi-mini">
               <div className="muted small">p50 latency</div>
-              <div className="kpi-value-sm">{fmtNum(report.p50_latency_ms, 0)} ms</div>
+              <div className="kpi-value-sm">{fmtNum(summary.p50_latency_ms, 0)} ms</div>
             </div>
             <div className="kpi-mini">
               <div className="muted small">Total cost</div>
-              <div className="kpi-value-sm">${fmtNum(report.total_cost_usd, 4)}</div>
+              <div className="kpi-value-sm">${fmtNum(summary.total_cost_usd, 4)}</div>
             </div>
           </div>
 

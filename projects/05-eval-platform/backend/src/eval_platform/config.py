@@ -2,17 +2,16 @@
 
 from __future__ import annotations
 
+import math
 import os
 from pathlib import Path
 
 from dotenv import load_dotenv
 from pydantic import BaseModel
 
-ALLOWED_MODELS = {
-    "openai/gpt-4o-mini",
-    "google/gemini-2.5-flash-lite",
-    "openai/gpt-4.1-mini",
-}
+from eval_platform.graders import MODEL_MAP
+
+ALLOWED_MODELS = set(MODEL_MAP.keys())
 
 
 def find_repo_root(start: Path | None = None) -> Path:
@@ -21,6 +20,18 @@ def find_repo_root(start: Path | None = None) -> Path:
         if (parent / "pyproject.toml").exists() and (parent / "packages").exists():
             return parent
     return Path.cwd()
+
+
+def _parse_non_negative_float(raw: str | None, default: float) -> float:
+    if raw is None or not raw.strip():
+        return default
+    try:
+        val = float(raw.strip())
+    except ValueError:
+        return default
+    if not math.isfinite(val) or val < 0.0:
+        return default
+    return val
 
 
 class Settings(BaseModel):
@@ -61,5 +72,5 @@ def load_settings(repo_root: Path | None = None) -> Settings:
         dataset_dir=project_dir / "dataset",
         prompts_dir=project_dir / "backend" / "prompts",
         frontend_dist_dir=project_dir / "frontend" / "dist",
-        eval_max_cost_usd=float(os.getenv("EVAL_MAX_COST_USD", "0.25")),
+        eval_max_cost_usd=_parse_non_negative_float(os.getenv("EVAL_MAX_COST_USD"), 0.25),
     )
