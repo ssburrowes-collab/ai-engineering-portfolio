@@ -1,8 +1,10 @@
 from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 
 from voice_receptionist.agent import (
     MockReceptionist,
+    OpenRouterReceptionist,
     _build_calendar_context,
     handle_turn,
     sanitize_voice_text,
@@ -83,3 +85,70 @@ def test_relative_tomorrow_resolves_to_dec_5_2026(tmp_path: Path) -> None:
     )
     assert any(tc.tool_name == "check_availability" and tc.arguments.get("date") == "2026-12-05" for tc in turn.tool_calls)
     assert "weekend" in turn.assistant_text.lower()
+
+
+def test_openrouter_receptionist_nudges_stalling_reply_to_call_tool(tmp_path: Path) -> None:
+    prompts_dir = Path(__file__).resolve().parents[1] / "prompts"
+    store = ReceptionistStore(tmp_path / "clinic.db")
+
+    call_num = 0
+
+    class _FakeCompletions:
+        def create(self, **kwargs):
+            nonlocal call_num
+            call_num += 1
+            if call_num == 1:
+                return SimpleNamespace(
+                    choices=[
+                        SimpleNamespace(
+                            message=SimpleNamespace(
+                                content="I'll check the availability for Monday, December 7th. One moment, please.",
+                                tool_calls=[],
+                            )
+                        )
+                    ],
+                    usage=SimpleNamespace(prompt_tokens=50, completion_tokens=15),
+                )
+            if call_num == 2:
+                return SimpleNamespace(
+                    choices=[
+                        SimpleNamespace(
+                            message=SimpleNamespace(
+                                content="",
+                                tool_calls=[
+                                    SimpleNamespace(
+                                        id="tc_1",
+                                        function=SimpleNamespace(
+                                            name="check_availability",
+                                            arguments='{"date": "2026-12-07"}',
+                                        ),
+                                    )
+                                ],
+                            )
+                        )
+                    ],
+                    usage=SimpleNamespace(prompt_tokens=60, completion_tokens=10),
+                )
+            return SimpleNamespace(
+                choices=[
+                    SimpleNamespace(
+                        message=SimpleNamespace(
+                            content="We have openings on Monday, December 7th at 9:00 AM, 10:00 AM, and 11:00 AM.",
+                            tool_calls=[],
+                        )
+                    )
+                ],
+                usage=SimpleNamespace(prompt_tokens=80, completion_tokens=20),
+            )
+
+    fake_client = SimpleNamespace(chat=SimpleNamespace(completions=_FakeCompletions()))
+    agent = OpenRouterReceptionist(api_key="test", prompts_dir=prompts_dir, client=fake_client)
+    turn = handle_turn(
+        store=store,
+        agent=agent,
+        user_text="Sure, let's do it on Monday.",
+        model="openai/gpt-4o-mini",
+    )
+    assert any(tc.tool_name == "check_availability" for tc in turn.tool_calls)
+    assert "9:00 AM" in turn.assistant_text
+    assert "one moment" not in turn.assistant_text.lower()

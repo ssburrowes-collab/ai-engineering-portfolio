@@ -46,6 +46,10 @@ _DATE_RE = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
 _TIME_RE = re.compile(r"\b([01]\d|2[0-3]):(00|30)\b")
 _CODE_RE = re.compile(r"\b(HV-[A-Z0-9]{4,8})\b", re.IGNORECASE)
 _PHONE_RE = re.compile(r"\b(\d{3}[-.\s]?\d{3}[-.\s]?\d{4})\b")
+_STALL_RE = re.compile(
+    r"\b(one moment|hold on|let me check|i(?:'ll| will) check|checking (?:the )?availability|just a (?:moment|second))\b",
+    re.IGNORECASE,
+)
 
 
 class ReceptionistError(RuntimeError):
@@ -365,6 +369,7 @@ class OpenRouterReceptionist:
         total_ct = 0
         total_cost = 0.0
         tool_records: list[ToolCallRecord] = []
+        nudged_stall = False
 
         for _ in range(MAX_TOOL_CALLS_PER_TURN + 1):
             try:
@@ -393,6 +398,21 @@ class OpenRouterReceptionist:
 
             if not raw_tool_calls:
                 spoken = sanitize_voice_text(msg.content or "")
+                if (
+                    not nudged_stall
+                    and not tool_records
+                    and _STALL_RE.search(spoken)
+                    and (prior_cost + total_cost) < max_cost_usd
+                ):
+                    nudged_stall = True
+                    messages.append({"role": "assistant", "content": spoken})
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": "Do not stall or say one moment. Call the appropriate tool right now and return the actual result.",
+                        }
+                    )
+                    continue
                 return AgentTurnOutput(
                     assistant_text=spoken or "How else can I help you today?",
                     tool_calls=tool_records,
