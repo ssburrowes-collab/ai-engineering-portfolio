@@ -14,6 +14,7 @@ interface SpeechRecEvent {
 
 interface SpeechRecInstance {
   lang: string;
+  continuous: boolean;
   interimResults: boolean;
   maxAlternatives: number;
   onresult: ((event: SpeechRecEvent) => void) | null;
@@ -56,7 +57,16 @@ export const VoiceConsoleView: React.FC<Props> = ({
   const inFlightRef = useRef(false);
   const autoSendRef = useRef(true);
   autoSendRef.current = autoSendMic;
+  const silenceTimerRef = useRef<number | null>(null);
+  const transcriptRef = useRef("");
   const submitRef = useRef<(text: string) => Promise<void>>(async () => {});
+
+  const clearSilenceTimer = () => {
+    if (silenceTimerRef.current !== null) {
+      window.clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = null;
+    }
+  };
 
   useEffect(() => {
     if (models.length === 0) return;
@@ -98,6 +108,7 @@ export const VoiceConsoleView: React.FC<Props> = ({
 
   useEffect(() => {
     return () => {
+      clearSilenceTimer();
       try {
         recRef.current?.stop();
       } catch {
@@ -203,9 +214,15 @@ export const VoiceConsoleView: React.FC<Props> = ({
     // Always stop receptionist audio first so the mic never records speaker echo
     stopPlayback();
     if (listening && recRef.current) {
+      clearSilenceTimer();
       recRef.current.stop();
       setListening(false);
       setStatusText("");
+      const pending = transcriptRef.current.trim();
+      transcriptRef.current = "";
+      if (pending && autoSendRef.current) {
+        void submitRef.current(pending);
+      }
       return;
     }
     const win = window as unknown as {
@@ -218,31 +235,50 @@ export const VoiceConsoleView: React.FC<Props> = ({
       return;
     }
     setError(null);
+    clearSilenceTimer();
+    transcriptRef.current = "";
     const rec = new RecCtor();
     rec.lang = "en-US";
+    rec.continuous = true;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
     rec.onresult = (event) => {
       let transcript = "";
-      let isFinal = false;
       for (let i = 0; i < event.results.length; i++) {
-        const item = event.results[i];
-        transcript += item?.[0]?.transcript || "";
-        if (item?.isFinal) isFinal = true;
+        const piece = event.results[i]?.[0]?.transcript || "";
+        transcript += piece;
       }
-      if (transcript) {
-        setInputText(transcript);
-        if (isFinal && autoSendRef.current) {
-          void submitRef.current(transcript);
+      const trimmed = transcript.trim();
+      if (trimmed) {
+        transcriptRef.current = trimmed;
+        setInputText(trimmed);
+        if (autoSendRef.current) {
+          clearSilenceTimer();
+          silenceTimerRef.current = window.setTimeout(() => {
+            silenceTimerRef.current = null;
+            const toSend = transcriptRef.current.trim();
+            transcriptRef.current = "";
+            try {
+              recRef.current?.stop();
+            } catch {
+              // ignore
+            }
+            setListening(false);
+            if (toSend) {
+              void submitRef.current(toSend);
+            }
+          }, 1800);
         }
       }
     };
     rec.onerror = () => {
+      clearSilenceTimer();
       setListening(false);
       setStatusText("");
       setError("Microphone recognition failed. Check mic permissions or type below.");
     };
     rec.onend = () => {
+      clearSilenceTimer();
       setListening(false);
       setStatusText((cur) => (cur === "Listening..." ? "" : cur));
     };
@@ -252,6 +288,7 @@ export const VoiceConsoleView: React.FC<Props> = ({
       setStatusText("Listening...");
       rec.start();
     } catch {
+      clearSilenceTimer();
       setListening(false);
       setStatusText("");
       setError("Could not start microphone recognition.");
@@ -324,6 +361,8 @@ export const VoiceConsoleView: React.FC<Props> = ({
                 type="button"
                 className="btn"
                 onClick={() => {
+                  clearSilenceTimer();
+                  transcriptRef.current = "";
                   try {
                     recRef.current?.stop();
                   } catch {
@@ -331,6 +370,7 @@ export const VoiceConsoleView: React.FC<Props> = ({
                   }
                   setListening(false);
                   stopPlayback();
+                  setStatusText("");
                   setError(null);
                   setCallId(undefined);
                   setTurns([]);
@@ -351,7 +391,7 @@ export const VoiceConsoleView: React.FC<Props> = ({
               style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
             >
               {listening ? <MicOff size={14} /> : <Mic size={14} />}
-              {listening ? "Listening..." : "Speak"}
+              {listening ? (autoSendMic ? "Stop & Send" : "Stop") : "Speak"}
             </button>
 
             <input
