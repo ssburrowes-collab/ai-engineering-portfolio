@@ -1,0 +1,6 @@
+{
+  "suite_name": "prompt-ab-golden-v1",
+  "seed": 42,
+  "case_count": 10,
+  "cases_path": "golden_cases.json"
+}
