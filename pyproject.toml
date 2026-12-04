@@ -9,6 +9,7 @@ dependencies = [
     "document-assistant",
     "research-assistant",
     "voice-receptionist",
+    "eval-platform",
 ]
 
 [tool.uv.workspace]
@@ -23,6 +24,7 @@ invoice-processor = { workspace = true }
 document-assistant = { workspace = true }
 research-assistant = { workspace = true }
 voice-receptionist = { workspace = true }
+eval-platform = { workspace = true }
 
 [dependency-groups]
 dev = [
