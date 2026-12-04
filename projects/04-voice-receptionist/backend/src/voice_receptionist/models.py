@@ -77,6 +77,14 @@ class TurnRequest(BaseModel):
     model: str | None = None
     max_cost_usd: float = Field(default=0.05, ge=0.0, le=1.0)
 
+    @field_validator("call_id")
+    @classmethod
+    def normalize_call_id(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        return cleaned or None
+
     @field_validator("user_text")
     @classmethod
     def strip_user_text(cls, v: str) -> str:
