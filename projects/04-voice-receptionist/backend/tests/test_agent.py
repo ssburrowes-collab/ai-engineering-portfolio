@@ -1,6 +1,12 @@
+from datetime import date
 from pathlib import Path
 
-from voice_receptionist.agent import MockReceptionist, handle_turn, sanitize_voice_text
+from voice_receptionist.agent import (
+    MockReceptionist,
+    _build_calendar_context,
+    handle_turn,
+    sanitize_voice_text,
+)
 from voice_receptionist.store import ReceptionistStore
 
 
@@ -33,7 +39,18 @@ def test_mock_receptionist_books_faq_and_escalates(tmp_path: Path) -> None:
         user_text="Book a cleaning for Maya Lin phone 876-555-0199 on 2026-12-07 at 10:00",
         model="openai/gpt-4o-mini",
     )
-    assert any(tc.tool_name == "book_appointment" for tc in t2.tool_calls)
+    # Must ask for confirmation before booking
+    assert len(store.list_appointments(include_cancelled=False)) == 0
+    assert "confirm" in t2.assistant_text.lower()
+
+    t2b = handle_turn(
+        store=store,
+        agent=agent,
+        call_id=t1.call_id,
+        user_text="Yes, please confirm.",
+        model="openai/gpt-4o-mini",
+    )
+    assert any(tc.tool_name == "book_appointment" for tc in t2b.tool_calls)
     assert len(store.list_appointments(include_cancelled=False)) == 1
 
     t3 = handle_turn(
@@ -48,4 +65,21 @@ def test_mock_receptionist_books_faq_and_escalates(tmp_path: Path) -> None:
 
     detail = store.get_call(t1.call_id)
     assert detail is not None
-    assert len(detail.turns) == 3
+    assert len(detail.turns) == 4
+
+
+def test_relative_tomorrow_resolves_to_dec_5_2026(tmp_path: Path) -> None:
+    cal = _build_calendar_context(date(2026, 12, 4))
+    assert "2026-12-04" in cal
+    assert "Saturday, December 05, 2026 (2026-12-05)" in cal
+
+    store = ReceptionistStore(tmp_path / "clinic.db")
+    agent = MockReceptionist(today_override=date(2026, 12, 4))
+    turn = handle_turn(
+        store=store,
+        agent=agent,
+        user_text="Can I book an appointment for tomorrow?",
+        model="openai/gpt-4o-mini",
+    )
+    assert any(tc.tool_name == "check_availability" and tc.arguments.get("date") == "2026-12-05" for tc in turn.tool_calls)
+    assert "weekend" in turn.assistant_text.lower()

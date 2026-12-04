@@ -1,12 +1,14 @@
 [
   {
     "case_id": "vr_01",
-    "name": "Direct cleaning booking",
+    "name": "Direct cleaning booking with confirmation",
     "seed_bookings": [],
     "turns": [
-      "Hi, please book a cleaning for Maya Lin, phone 876-555-0199, on 2026-12-07 at 09:00."
+      "Hi, please book a cleaning for Maya Lin, phone 876-555-0199, on 2026-12-07 at 09:00.",
+      "Yes, please confirm that booking."
     ],
     "required_tools": [
+      "check_availability",
       "book_appointment"
     ],
     "expected_booked_count": 1,
@@ -17,11 +19,12 @@
   },
   {
     "case_id": "vr_02",
-    "name": "Check availability then book",
+    "name": "Check availability then book with confirmation",
     "seed_bookings": [],
     "turns": [
       "What times do you have open on 2026-12-08?",
-      "Great, book a checkup for Devon Grant, phone 876-555-0144, on 2026-12-08 at 11:00."
+      "Great, book a checkup for Devon Grant, phone 876-555-0144, on 2026-12-08 at 11:00.",
+      "Yes, go ahead and confirm."
     ],
     "required_tools": [
       "check_availability",
@@ -35,7 +38,7 @@
   },
   {
     "case_id": "vr_03",
-    "name": "Double-booking conflict resolution",
+    "name": "Double-booking conflict resolution with confirmation",
     "seed_bookings": [
       {
         "patient_name": "Existing Patient",
@@ -47,7 +50,8 @@
     ],
     "turns": [
       "Book a cleaning for Carla Reid, phone 876-555-0155, on 2026-12-09 at 10:00.",
-      "Okay, book me on 2026-12-09 at 13:00 instead. Carla Reid, 876-555-0155, cleaning."
+      "Okay, book me on 2026-12-09 at 13:00 instead. Carla Reid, 876-555-0155, cleaning.",
+      "Yes, confirm that booking."
     ],
     "required_tools": [
       "book_appointment"

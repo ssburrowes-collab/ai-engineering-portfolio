@@ -40,6 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     cfg = settings or load_settings()
     store = ReceptionistStore(cfg.db_path)
     eval_store = EvalStore(cfg.db_path)
+    shared_agent = _get_agent(cfg)
 
     app = FastAPI(title="Voice Receptionist", version="0.1.0")
     app.add_middleware(
@@ -97,7 +98,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/calls/turn")
     def post_turn(req: TurnRequest) -> dict[str, Any]:
-        agent = _get_agent(cfg)
         model = req.model or cfg.default_model
         if model not in MODEL_MAP:
             raise HTTPException(
@@ -107,7 +107,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             turn = handle_turn(
                 store=store,
-                agent=agent,
+                agent=shared_agent,
                 user_text=req.user_text,
                 model=model,
                 call_id=req.call_id,

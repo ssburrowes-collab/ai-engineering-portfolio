@@ -15,6 +15,21 @@ def test_availability_booking_double_book_reschedule_and_cancel(tmp_path: Path) 
     assert avail["ok"] is True
     assert "09:00" in avail["open_slots"]
 
+    # Incomplete 5-digit phone must be rejected
+    bad_phone = execute_tool(
+        store,
+        "call_1",
+        "book_appointment",
+        {
+            "patient_name": "Shemar",
+            "phone": "89658",
+            "date": "2026-12-07",
+            "time_slot": "09:00",
+            "service_type": "cleaning",
+        },
+    )
+    assert bad_phone["ok"] is False
+
     booked = execute_tool(
         store,
         "call_1",

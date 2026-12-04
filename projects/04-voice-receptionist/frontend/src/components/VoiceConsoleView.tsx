@@ -3,8 +3,13 @@ import { Mic, MicOff, Send, Volume2, VolumeX } from "lucide-react";
 import { fetchTtsAudio, sendTurn } from "../api";
 import { fmtNum, type ModelInfo, type TurnRecord, type VoiceInfo } from "../types";
 
+interface SpeechRecResultItem {
+  0: { transcript: string };
+  isFinal?: boolean;
+}
+
 interface SpeechRecEvent {
-  results: ArrayLike<ArrayLike<{ transcript: string }>>;
+  results: ArrayLike<SpeechRecResultItem>;
 }
 
 interface SpeechRecInstance {
@@ -41,12 +46,16 @@ export const VoiceConsoleView: React.FC<Props> = ({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [speakEnabled, setSpeakEnabled] = useState(true);
+  const [autoSendMic, setAutoSendMic] = useState(true);
   const [listening, setListening] = useState(false);
+  const [statusText, setStatusText] = useState("");
 
   const recRef = useRef<SpeechRecInstance | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const inFlightRef = useRef(false);
+  const autoSendRef = useRef(true);
+  autoSendRef.current = autoSendMic;
   const submitRef = useRef<(text: string) => Promise<void>>(async () => {});
 
   useEffect(() => {
@@ -115,13 +124,17 @@ export const VoiceConsoleView: React.FC<Props> = ({
     stopPlayback();
 
     if (voice === "browser") {
+      setStatusText("Speaking...");
       speakBrowserFallback(text);
+      setStatusText("");
       return;
     }
 
     try {
+      setStatusText("Generating voice...");
       const blob = await fetchTtsAudio(text, voice);
       if (typeof URL === "undefined" || typeof URL.createObjectURL !== "function") {
+        setStatusText("");
         speakBrowserFallback(text);
         return;
       }
@@ -130,20 +143,24 @@ export const VoiceConsoleView: React.FC<Props> = ({
       const audio = new Audio(url);
       audioRef.current = audio;
       audio.onended = () => {
+        setStatusText("");
         if (audioUrlRef.current === url) {
           URL.revokeObjectURL(url);
           audioUrlRef.current = null;
         }
       };
       audio.onerror = () => {
+        setStatusText("");
         if (audioUrlRef.current === url) {
           URL.revokeObjectURL(url);
           audioUrlRef.current = null;
         }
         speakBrowserFallback(text);
       };
+      setStatusText("Speaking...");
       await audio.play();
     } catch {
+      setStatusText("");
       speakBrowserFallback(text);
     }
   };
@@ -153,6 +170,7 @@ export const VoiceConsoleView: React.FC<Props> = ({
     if (!trimmed || inFlightRef.current) return;
     inFlightRef.current = true;
     setBusy(true);
+    setStatusText("Thinking...");
     setError(null);
     try {
       const turn = await sendTurn({
@@ -163,9 +181,11 @@ export const VoiceConsoleView: React.FC<Props> = ({
       setCallId(turn.call_id);
       setTurns((prev) => [...prev, turn]);
       setInputText("");
+      setStatusText("");
       void speakText(turn.assistant_text);
       await onAfterTurn();
     } catch (err) {
+      setStatusText("");
       setError(err instanceof Error ? err.message : "Failed to send message");
     } finally {
       inFlightRef.current = false;
@@ -180,9 +200,12 @@ export const VoiceConsoleView: React.FC<Props> = ({
   };
 
   const toggleMic = () => {
+    // Always stop receptionist audio first so the mic never records speaker echo
+    stopPlayback();
     if (listening && recRef.current) {
       recRef.current.stop();
       setListening(false);
+      setStatusText("");
       return;
     }
     const win = window as unknown as {
@@ -197,26 +220,40 @@ export const VoiceConsoleView: React.FC<Props> = ({
     setError(null);
     const rec = new RecCtor();
     rec.lang = "en-US";
-    rec.interimResults = false;
+    rec.interimResults = true;
     rec.maxAlternatives = 1;
     rec.onresult = (event) => {
-      const transcript = event.results?.[0]?.[0]?.transcript || "";
+      let transcript = "";
+      let isFinal = false;
+      for (let i = 0; i < event.results.length; i++) {
+        const item = event.results[i];
+        transcript += item?.[0]?.transcript || "";
+        if (item?.isFinal) isFinal = true;
+      }
       if (transcript) {
         setInputText(transcript);
-        void submitRef.current(transcript);
+        if (isFinal && autoSendRef.current) {
+          void submitRef.current(transcript);
+        }
       }
     };
     rec.onerror = () => {
       setListening(false);
+      setStatusText("");
       setError("Microphone recognition failed. Check mic permissions or type below.");
     };
-    rec.onend = () => setListening(false);
+    rec.onend = () => {
+      setListening(false);
+      setStatusText((cur) => (cur === "Listening..." ? "" : cur));
+    };
     recRef.current = rec;
     try {
       setListening(true);
+      setStatusText("Listening...");
       rec.start();
     } catch {
       setListening(false);
+      setStatusText("");
       setError("Could not start microphone recognition.");
     }
   };
@@ -257,7 +294,10 @@ export const VoiceConsoleView: React.FC<Props> = ({
                 className="btn"
                 onClick={() => {
                   setSpeakEnabled((prev) => {
-                    if (prev) stopPlayback();
+                    if (prev) {
+                      stopPlayback();
+                      setStatusText("");
+                    }
                     return !prev;
                   });
                 }}
@@ -266,6 +306,17 @@ export const VoiceConsoleView: React.FC<Props> = ({
                 {speakEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
                 {speakEnabled ? "Voice On" : "Voice Muted"}
               </button>
+
+              <label style={{ fontSize: 12, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <input
+                  type="checkbox"
+                  checked={autoSendMic}
+                  onChange={(e) => setAutoSendMic(e.target.checked)}
+                />
+                Auto-send mic
+              </label>
+
+              {statusText && <span className="badge badge-ok">{statusText}</span>}
             </div>
 
             {callId && (
@@ -330,10 +381,20 @@ export const VoiceConsoleView: React.FC<Props> = ({
             <div key={t.turn_id} className="card">
               <div style={{ fontWeight: 600, marginBottom: 6 }}>Caller: {t.user_text}</div>
               <div style={{ lineHeight: 1.5 }}>Receptionist: {t.assistant_text}</div>
-              <div style={{ marginTop: 8, fontSize: 12, color: "var(--muted)" }}>
-                Tools: {t.tool_calls.length} | Latency:{" "}
-                {typeof t.latency_ms === "number" ? `${t.latency_ms}ms` : "n/a"} | Cost: $
-                {fmtNum(t.cost_usd, 5)}
+              <div className="row" style={{ marginTop: 8, fontSize: 12, color: "var(--muted)", justifyContent: "space-between" }}>
+                <span>
+                  Tools: {t.tool_calls.length} | Latency:{" "}
+                  {typeof t.latency_ms === "number" ? `${t.latency_ms}ms` : "n/a"} | Cost: $
+                  {fmtNum(t.cost_usd, 5)}
+                </span>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ padding: "2px 8px", fontSize: 12 }}
+                  onClick={() => void speakText(t.assistant_text)}
+                >
+                  Replay
+                </button>
               </div>
             </div>
           ))

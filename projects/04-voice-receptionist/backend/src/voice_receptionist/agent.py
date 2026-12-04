@@ -6,7 +6,7 @@ import json
 import re
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -86,6 +86,37 @@ def compute_cost_usd(model: str, prompt_tokens: int, completion_tokens: int) -> 
     )
 
 
+_CONFIRM_WORDS = ("yes", "confirm", "go ahead", "book it", "sounds good", "correct", "please do")
+
+
+def _build_calendar_context(today: date | None = None) -> str:
+    base = today or datetime.now().date()
+    tomorrow = base + timedelta(days=1)
+    upcoming = [
+        f"{(base + timedelta(days=i)).strftime('%A, %B %d, %Y')} ({(base + timedelta(days=i)).isoformat()})"
+        for i in range(7)
+    ]
+    return (
+        f"\n\nCurrent calendar:\n"
+        f"- Today is {base.strftime('%A, %B %d, %Y')} ({base.isoformat()}).\n"
+        f"- Tomorrow is {tomorrow.strftime('%A, %B %d, %Y')} ({tomorrow.isoformat()}).\n"
+        f"- Next 7 days: " + "; ".join(upcoming) + "."
+    )
+
+
+def _extract_date_str(text: str, today: date | None = None) -> str | None:
+    m = _DATE_RE.search(text)
+    if m:
+        return m.group(1)
+    lower = text.lower()
+    base = today or datetime.now().date()
+    if "tomorrow" in lower:
+        return (base + timedelta(days=1)).isoformat()
+    if "today" in lower:
+        return base.isoformat()
+    return None
+
+
 def sanitize_voice_text(text: str) -> str:
     cleaned = re.sub(r"```.*?```", " ", text, flags=re.DOTALL)
     cleaned = re.sub(r"[#*_`]+", "", cleaned)
@@ -96,6 +127,9 @@ def sanitize_voice_text(text: str) -> str:
 
 class MockReceptionist:
     """Deterministic offline receptionist for tests and mock mode."""
+
+    def __init__(self, today_override: date | None = None) -> None:
+        self.today_override = today_override
 
     def respond(
         self,
@@ -108,7 +142,7 @@ class MockReceptionist:
         max_cost_usd: float = 0.05,
         prompt_version: str = "receptionist_v1",
     ) -> AgentTurnOutput:
-        _ = (history, model, prompt_version)
+        _ = (model, prompt_version)
         if max_cost_usd <= 0.0:
             return AgentTurnOutput(
                 assistant_text="I have reached the cost limit for this call.",
@@ -136,6 +170,34 @@ class MockReceptionist:
                 tool_calls=tcs,
             )
 
+        # Confirmation turn for pending booking in history
+        if history and any(w in lower for w in _CONFIRM_WORDS):
+            prev_text = " ".join(t.user_text for t in history[-3:])
+            dates_found = _DATE_RE.findall(prev_text)
+            p_date = dates_found[-1] if dates_found else _extract_date_str(prev_text, self.today_override)
+            times_found = list(_TIME_RE.finditer(prev_text))
+            p_time = times_found[-1].group(0) if times_found else None
+            phones_found = _PHONE_RE.findall(prev_text)
+            p_phone = phones_found[-1] if phones_found else None
+            if p_date and p_time and p_phone:
+                service = "cleaning" if "clean" in prev_text.lower() else "checkup"
+                book_args = {
+                    "patient_name": "Patient",
+                    "phone": p_phone,
+                    "date": p_date,
+                    "time_slot": p_time,
+                    "service_type": service,
+                }
+                book_res = execute_tool(store, call_id, "book_appointment", book_args)
+                tcs.append(ToolCallRecord(tool_name="book_appointment", arguments=book_args, result=book_res))
+                if book_res.get("ok"):
+                    code = book_res["appointment"]["confirmation_code"]
+                    return AgentTurnOutput(
+                        assistant_text=f"You are booked for a {service} on {book_args['date']} at {book_args['time_slot']}. Your confirmation code is {code}.",
+                        tool_calls=tcs,
+                    )
+                return AgentTurnOutput(assistant_text=str(book_res.get("error", "That slot is unavailable.")), tool_calls=tcs)
+
         # Cancel (but not "cancellation policy")
         if "cancel" in lower and "policy" not in lower:
             code_m = _CODE_RE.search(user_text)
@@ -154,12 +216,12 @@ class MockReceptionist:
         # Reschedule
         if "reschedule" in lower or "move" in lower:
             code_m = _CODE_RE.search(user_text)
-            date_m = _DATE_RE.search(user_text)
+            date_str = _extract_date_str(user_text, self.today_override)
             time_m = _TIME_RE.search(user_text)
-            if code_m and date_m and time_m:
+            if code_m and date_str and time_m:
                 args = {
                     "confirmation_code": code_m.group(1).upper(),
-                    "new_date": date_m.group(1),
+                    "new_date": date_str,
                     "new_time_slot": time_m.group(0),
                 }
                 res = execute_tool(store, call_id, "reschedule_appointment", args)
@@ -171,34 +233,30 @@ class MockReceptionist:
                     )
                 return AgentTurnOutput(assistant_text=str(res.get("error", "Could not reschedule.")), tool_calls=tcs)
 
-        # Book or check availability (check before generic "open" FAQ keyword)
-        date_m = _DATE_RE.search(user_text)
+        # Book or check availability (always ask confirmation before booking!)
+        date_str = _extract_date_str(user_text, self.today_override)
         time_m = _TIME_RE.search(user_text)
         phone_m = _PHONE_RE.search(user_text)
-        if date_m and time_m and phone_m:
-            avail_args = {"date": date_m.group(1)}
+        if date_str and time_m and phone_m:
+            avail_args = {"date": date_str}
             avail_res = execute_tool(store, call_id, "check_availability", avail_args)
             tcs.append(ToolCallRecord(tool_name="check_availability", arguments=avail_args, result=avail_res))
-            service = "cleaning" if "clean" in lower else "checkup"
-            book_args = {
-                "patient_name": "Patient",
-                "phone": phone_m.group(1),
-                "date": date_m.group(1),
-                "time_slot": time_m.group(0),
-                "service_type": service,
-            }
-            book_res = execute_tool(store, call_id, "book_appointment", book_args)
-            tcs.append(ToolCallRecord(tool_name="book_appointment", arguments=book_args, result=book_res))
-            if book_res.get("ok"):
-                code = book_res["appointment"]["confirmation_code"]
+            if not avail_res.get("ok"):
+                return AgentTurnOutput(assistant_text=str(avail_res.get("error", "No slots available.")), tool_calls=tcs)
+            if time_m.group(0) not in avail_res.get("open_slots", []):
+                slots = ", ".join(avail_res["open_slots"][:4])
                 return AgentTurnOutput(
-                    assistant_text=f"You are booked for a {service} on {book_args['date']} at {book_args['time_slot']}. Your confirmation code is {code}.",
+                    assistant_text=f"Slot {time_m.group(0)} on {date_str} is already taken. Open slots are {slots}. Would you like one of those?",
                     tool_calls=tcs,
                 )
-            return AgentTurnOutput(assistant_text=str(book_res.get("error", "That slot is unavailable.")), tool_calls=tcs)
+            service = "cleaning" if "clean" in lower else "checkup"
+            return AgentTurnOutput(
+                assistant_text=f"I have {service} on {date_str} at {time_m.group(0)} with phone {phone_m.group(1)}. Should I go ahead and confirm this booking?",
+                tool_calls=tcs,
+            )
 
-        if date_m:
-            avail_args = {"date": date_m.group(1)}
+        if date_str:
+            avail_args = {"date": date_str}
             avail_res = execute_tool(store, call_id, "check_availability", avail_args)
             tcs.append(ToolCallRecord(tool_name="check_availability", arguments=avail_args, result=avail_res))
             if avail_res.get("ok"):
@@ -261,6 +319,7 @@ class OpenRouterReceptionist:
             self._client = OpenAI(
                 base_url="https://openrouter.ai/api/v1",
                 api_key=self.api_key,
+                timeout=20.0,
             )
         return self._client
 
@@ -292,7 +351,7 @@ class OpenRouterReceptionist:
                 budget_exceeded=True,
             )
 
-        system_prompt = self._load_prompt(prompt_version)
+        system_prompt = self._load_prompt(prompt_version) + _build_calendar_context()
         client = self._get_client()
 
         messages: list[dict[str, Any]] = [{"role": "system", "content": system_prompt}]

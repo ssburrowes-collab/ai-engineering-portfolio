@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date as date_cls
+import re
 from typing import Any
 
 from voice_receptionist.store import ReceptionistStore, SlotUnavailableError
@@ -162,6 +163,11 @@ def execute_tool(
         service_type = _arg_str(arguments, "service_type", "checkup") or "checkup"
         if not patient_name or not phone:
             return {"ok": False, "error": "patient_name and phone are required."}
+        if len(re.sub(r"\D", "", phone)) < 7:
+            return {
+                "ok": False,
+                "error": "Phone number looks incomplete (fewer than 7 digits). Please ask the caller for their full 10-digit phone number.",
+            }
         ok, msg_or_date = _validate_weekday(raw_date)
         if not ok:
             return {"ok": False, "error": msg_or_date}

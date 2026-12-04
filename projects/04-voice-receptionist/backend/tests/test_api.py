@@ -71,6 +71,12 @@ def test_call_turn_appointments_escalations_and_delete(tmp_path: Path) -> None:
     assert r_turn.status_code == 200
     call_id = r_turn.json()["call_id"]
 
+    r_conf = client.post(
+        "/api/calls/turn",
+        json={"call_id": call_id, "user_text": "Yes, please confirm."},
+    )
+    assert r_conf.status_code == 200
+
     appts = client.get("/api/appointments").json()["appointments"]
     assert len(appts) == 1
     code = appts[0]["confirmation_code"]
@@ -86,7 +92,7 @@ def test_call_turn_appointments_escalations_and_delete(tmp_path: Path) -> None:
     assert len(client.get("/api/escalations").json()["escalations"]) == 1
 
     assert len(client.get("/api/calls").json()["calls"]) == 1
-    assert len(client.get(f"/api/calls/{call_id}").json()["turns"]) == 2
+    assert len(client.get(f"/api/calls/{call_id}").json()["turns"]) == 3
 
     assert client.delete(f"/api/appointments/{code}").status_code == 200
     assert client.delete(f"/api/calls/{call_id}").status_code == 200
