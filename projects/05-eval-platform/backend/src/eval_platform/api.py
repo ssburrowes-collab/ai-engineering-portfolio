@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from eval_platform.config import Settings, load_settings
-from eval_platform.experiments import run_prompt_ab_eval
+from eval_platform.experiments import SUITE_NAME, load_ab_cases, run_prompt_ab_eval
 from eval_platform.gates import evaluate_regression_gate
 from eval_platform.graders import MODEL_MAP, SUPPORTED_CHAT_MODELS
 from eval_platform.models import ExperimentRunRequest, GateEvaluateRequest
@@ -105,6 +105,38 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if base is None or cand is None:
             raise HTTPException(status_code=404, detail="One or both eval runs not found.")
         return evaluate_regression_gate(base, cand, req.policy).model_dump(mode="json")
+
+    @app.get("/api/experiments/config")
+    def experiment_config() -> dict[str, Any]:
+        prompts: dict[str, str] = {}
+        for name in ("v1_naive", "v2_structured"):
+            p = cfg.prompts_dir / f"{name}.txt"
+            prompts[name] = p.read_text(encoding="utf-8").strip() if p.exists() else ""
+        cases_out: list[dict[str, Any]] = []
+        if (cfg.dataset_dir / "golden_cases.json").exists():
+            for c in load_ab_cases(cfg.dataset_dir):
+                cases_out.append(
+                    {
+                        "case_id": c.case_id,
+                        "ticket": c.input_ref,
+                        "expected_priority": c.expected.get("expected_priority", ""),
+                        "expected_owner": c.expected.get("expected_owner", ""),
+                        "required_terms": c.expected.get("required_terms", []),
+                        "rubric": c.expected.get("rubric", ""),
+                    }
+                )
+        return {
+            "suite_name": SUITE_NAME,
+            "prompts": prompts,
+            "scoring_weights": {
+                "schema_validity": 0.35,
+                "routing_accuracy": 0.35,
+                "term_coverage": 0.20,
+                "rubric_score": 0.10,
+                "pass_threshold": 0.80,
+            },
+            "cases": cases_out,
+        }
 
     @app.post("/api/experiments/run")
     def run_experiment(req: ExperimentRunRequest) -> dict[str, Any]:

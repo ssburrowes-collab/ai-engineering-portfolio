@@ -39,6 +39,9 @@ def test_overview_experiments_compare_gate_and_spa(tmp_path: Path) -> None:
     client = _make_client(tmp_path, with_dist=True)
     assert client.get("/api/health").status_code == 200
     assert len(client.get("/api/projects/overview").json()["projects"]) == 5
+    exp_cfg = client.get("/api/experiments/config")
+    assert exp_cfg.status_code == 200
+    assert "v1_naive" in exp_cfg.json()["prompts"] and len(exp_cfg.json()["cases"]) == 10
 
     r1 = client.post("/api/experiments/run", json={"mode": "mock", "prompt_version": "v1_naive", "max_cost_usd": 0.25})
     assert r1.status_code == 200

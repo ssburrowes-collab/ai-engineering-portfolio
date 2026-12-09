@@ -1,6 +1,7 @@
 import type {
   EvalComparison,
   EvalRunReport,
+  ExperimentConfigResponse,
   ExperimentRunRequest,
   GatePolicy,
   GateVerdict,
@@ -60,7 +61,10 @@ export function getProjectsOverview(): Promise<{ projects: ProjectEvalOverview[]
   return apiFetch("/api/projects/overview");
 }
 
-export function listRuns(projectId?: string, limit = 100): Promise<{ runs: ProjectRunSummary[] }> {
+export function listRuns(
+  projectId?: string,
+  limit = 100,
+): Promise<{ runs: ProjectRunSummary[] }> {
   const params = new URLSearchParams();
   if (projectId) params.set("project_id", projectId);
   params.set("limit", String(limit));
@@ -97,10 +101,18 @@ export function evaluateGate(payload: {
   });
 }
 
-export function runExperiment(payload: ExperimentRunRequest): Promise<EvalRunReport> {
+export function getExperimentConfig(): Promise<ExperimentConfigResponse> {
+  return apiFetch("/api/experiments/config");
+}
+
+export function runExperiment(
+  payload: ExperimentRunRequest,
+  signal?: AbortSignal,
+): Promise<EvalRunReport> {
   return apiFetch("/api/experiments/run", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
+    signal,
   });
 }

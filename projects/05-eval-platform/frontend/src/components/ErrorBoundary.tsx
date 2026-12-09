@@ -23,15 +23,22 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.error) {
       return (
         <div className="error-banner" role="alert">
-          <strong>Something went wrong rendering this view:</strong>{" "}
-          {this.state.error.message}
-          <div style={{ marginTop: 8 }}>
+          <div className="banner-title">Unable to render this view</div>
+          <div>{this.state.error.message}</div>
+          <div className="row mt-sm">
             <button
               type="button"
               className="btn"
               onClick={() => this.setState({ error: null })}
             >
               Try again
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => window.location.reload()}
+            >
+              Reload page
             </button>
           </div>
         </div>

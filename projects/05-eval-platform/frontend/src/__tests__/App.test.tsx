@@ -116,7 +116,7 @@ afterEach(() => {
 });
 
 describe("Evaluation Platform App", () => {
-  it("renders real eval_harness contract, runs regression gate, and preserves max_cost_usd=0", async () => {
+  it("renders scorecard, opens run drawer, evaluates gate with comparison deltas, and preserves max_cost_usd=0", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.endsWith("/api/health")) {
@@ -141,11 +141,70 @@ describe("Evaluation Platform App", () => {
           ],
         });
       }
+      if (url.endsWith("/api/experiments/config")) {
+        return mockJson({
+          suite_name: "prompt-ab-golden-v1",
+          prompts: {
+            v1_naive: "Classify this support ticket.",
+            v2_structured: "Return strict JSON with priority and owner_team.",
+          },
+          scoring_weights: {
+            schema_validity: 0.35,
+            routing_accuracy: 0.35,
+            term_coverage: 0.2,
+            rubric_score: 0.1,
+            pass_threshold: 0.8,
+          },
+          cases: [
+            {
+              case_id: "ab_01",
+              ticket: "Leaked API key in public repo",
+              expected_priority: "urgent",
+              expected_owner: "security",
+              required_terms: ["urgent", "security"],
+              rubric: "Escalate immediately",
+            },
+          ],
+        });
+      }
       if (url.endsWith("/api/projects/overview")) {
         return mockJson(OVERVIEW_PAYLOAD);
       }
+      if (url.includes("/api/runs/05-eval-platform/ab-v2")) {
+        return mockJson({
+          summary: RUNS_PAYLOAD.runs[0],
+          results: [
+            {
+              case_id: "ab_01",
+              passed: true,
+              score: 1.0,
+              field_scores: { schema_validity: 1.0, routing_accuracy: 1.0 },
+              predicted: { raw_output: '{"priority":"urgent"}' },
+              expected: { expected_priority: "urgent" },
+              latency_ms: 40,
+              prompt_tokens: 0,
+              completion_tokens: 0,
+              cost_usd: 0.0,
+              tags: ["security"],
+            },
+          ],
+        });
+      }
       if (url.includes("/api/runs")) {
         return mockJson(RUNS_PAYLOAD);
+      }
+      if (url.includes("/api/compare")) {
+        return mockJson({
+          baseline: RUNS_PAYLOAD.runs[1],
+          candidate: RUNS_PAYLOAD.runs[0],
+          score_delta: 0.75,
+          latency_p50_delta_ms: 5,
+          cost_delta_usd: 0.0,
+          case_diffs: [
+            { case_id: "ab_01", baseline_score: 0.25, candidate_score: 1.0, score_delta: 0.75 },
+          ],
+          markdown_report: "diff",
+        });
       }
       if (url.endsWith("/api/gates/evaluate")) {
         return mockJson({
@@ -197,21 +256,28 @@ describe("Evaluation Platform App", () => {
     const user = userEvent.setup();
     render(<App />);
 
-    expect(await screen.findByText("Build 1: Invoice Processor")).toBeInTheDocument();
+    expect((await screen.findAllByText("Build 1: Invoice Processor")).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/100%/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/\(10\/10\)/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Compare & Gate" }));
-    await user.selectOptions(screen.getByLabelText("Project"), "05-eval-platform");
+    // Open Run Detail Drawer by clicking Run ID
+    await user.click(screen.getByRole("button", { name: "ab-v2" }));
+    expect(await screen.findByRole("dialog", { name: /Evaluation run ab-v2 details/i })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Close run details" }));
+
+    // Compare & Gate tab with WAI-ARIA tab role
+    await user.click(screen.getByRole("tab", { name: "Compare & Gate" }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Project" }), "05-eval-platform");
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Evaluate regression gate" })).not.toBeDisabled();
     });
     await user.click(screen.getByRole("button", { name: "Evaluate regression gate" }));
 
     expect(await screen.findByTestId("gate-verdict-badge")).toHaveTextContent("PASS");
-    expect(screen.getByText("ab_01")).toBeInTheDocument();
+    expect(screen.getByText("Minimum pass rate")).toBeInTheDocument();
+    expect(screen.getAllByText("+0.750").length).toBeGreaterThan(0);
 
-    await user.click(screen.getByRole("button", { name: "Prompt A/B Lab" }));
+    // Prompt A/B Lab tab + max_cost_usd=0 preservation + budget cap banner
+    await user.click(screen.getByRole("tab", { name: "Prompt A/B Lab" }));
     const costInput = screen.getByLabelText("Max cost cap (USD)");
     await user.clear(costInput);
     await user.type(costInput, "0");
@@ -220,6 +286,7 @@ describe("Evaluation Platform App", () => {
     await waitFor(() => {
       expect(screen.getByText("Budget Cap Reached")).toBeInTheDocument();
       expect(screen.getByText("ab-new")).toBeInTheDocument();
+      expect(screen.getByText(/No cases completed in this run/i)).toBeInTheDocument();
     });
   });
 });
