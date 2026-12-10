@@ -40,11 +40,16 @@ export async function fetchVoices(): Promise<VoicesResponse> {
   return jsonFetch<VoicesResponse>("/api/voices");
 }
 
-export async function fetchTtsAudio(text: string, voice: string): Promise<Blob> {
+export async function fetchTtsAudio(
+  text: string,
+  voice: string,
+  signal?: AbortSignal,
+): Promise<Blob> {
   const res = await fetch("/api/tts", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text, voice }),
+    signal,
   });
   if (!res.ok) {
     throw new Error(`TTS HTTP ${res.status}`);

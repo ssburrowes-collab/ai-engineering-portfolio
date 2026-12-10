@@ -8,7 +8,7 @@ vi.mock("../api");
 
 const mockHealth = {
   status: "ok",
-  openrouter_configured: false,
+  openrouter_configured: true,
   default_model: "openai/gpt-4o-mini",
   call_count: 1,
   active_appointment_count: 1,
@@ -18,7 +18,12 @@ const mockHealth = {
 const mockModels = {
   default_model: "openai/gpt-4o-mini",
   models: [
-    { id: "openai/gpt-4o-mini", label: "GPT-4o Mini", prompt_per_1m_usd: 0.15, completion_per_1m_usd: 0.6 },
+    {
+      id: "openai/gpt-4o-mini",
+      label: "GPT-4o Mini",
+      prompt_per_1m_usd: 0.15,
+      completion_per_1m_usd: 0.6,
+    },
   ],
 };
 
@@ -73,15 +78,15 @@ describe("Voice Receptionist App", () => {
     const user = userEvent.setup();
     render(<App />);
 
-    const input = await screen.findByPlaceholderText(/Speak or type/i);
+    const input = await screen.findByLabelText(/Message to Harborview Dental receptionist/i);
     await user.type(input, "What are your clinic hours?");
-    await user.click(screen.getByRole("button", { name: /Send/i }));
+    await user.click(screen.getByRole("button", { name: /^Send$/i }));
 
     await screen.findByText(/open Monday through Friday/i);
     expect(screen.getByText(/lookup_clinic_faq/i)).toBeInTheDocument();
   });
 
-  it("displays booked appointments and cancels one", async () => {
+  it("displays booked appointments and requires confirmation before cancelling", async () => {
     vi.mocked(api.cancelAppointment).mockResolvedValue({
       confirmation_code: "HV-1042",
       patient_name: "Maya Lin",
@@ -96,14 +101,16 @@ describe("Voice Receptionist App", () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole("button", { name: /Appointments/i }));
+    await user.click(screen.getByRole("tab", { name: /Appointments/i }));
     await screen.findByText("HV-1042");
-    await user.click(screen.getByRole("button", { name: /Cancel/i }));
+    await user.click(screen.getByRole("button", { name: /Cancel appointment HV-1042/i }));
+    expect(api.cancelAppointment).not.toHaveBeenCalled();
 
+    await user.click(screen.getByRole("button", { name: /Confirm cancel/i }));
     await waitFor(() => expect(api.cancelAppointment).toHaveBeenCalledWith("HV-1042"));
   });
 
-  it("shows Budget Cap Reached badge and preserves 0 for max_cost_usd in Eval Dashboard", async () => {
+  it("defaults Eval Dashboard to mock mode, shows Budget Cap Reached badge, and preserves 0 for max_cost_usd", async () => {
     vi.mocked(api.fetchEvalRuns).mockResolvedValue([
       {
         run_id: "eval_vr1",
@@ -139,14 +146,24 @@ describe("Voice Receptionist App", () => {
         extra_metrics: {},
         created_at: "2026-12-02T00:01:00Z",
       },
-      results: [],
+      results: [
+        {
+          case_id: "sc_01",
+          passed: true,
+          score: 1.0,
+          field_scores: {},
+          latency_ms: 2,
+          cost_usd: 0.0,
+        },
+      ],
     });
 
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole("button", { name: /Eval Dashboard/i }));
+    await user.click(screen.getByRole("tab", { name: /Eval Dashboard/i }));
     await screen.findByText(/Budget Cap Reached/i);
+    expect(screen.getByRole("combobox", { name: /^Eval mode$/i })).toHaveValue("mock");
 
     const budgetInput = screen.getByLabelText(/Max Cost/i);
     await user.clear(budgetInput);
@@ -155,8 +172,9 @@ describe("Voice Receptionist App", () => {
 
     await waitFor(() =>
       expect(api.triggerEvalRun).toHaveBeenCalledWith(
-        expect.objectContaining({ max_cost_usd: 0 })
-      )
+        expect.objectContaining({ mode: "mock", max_cost_usd: 0 }),
+      ),
     );
+    expect(await screen.findByText("sc_01")).toBeInTheDocument();
   });
 });

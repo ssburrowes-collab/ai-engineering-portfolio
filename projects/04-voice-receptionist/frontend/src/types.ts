@@ -106,5 +106,19 @@ export function fmtNum(value: number | null | undefined, digits = 3, fallback = 
 }
 
 export function fmtPct(value: number | null | undefined, fallback = "n/a"): string {
-  return typeof value === "number" && Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : fallback;
+  return typeof value === "number" && Number.isFinite(value)
+    ? `${(value * 100).toFixed(1)}%`
+    : fallback;
+}
+
+export function formatShortDate(iso: string | null | undefined): string {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso.slice(0, 16);
+  return d.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }

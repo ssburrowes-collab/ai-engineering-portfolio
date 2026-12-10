@@ -159,8 +159,8 @@ describe("Voice Receptionist Frontend Edge Cases", () => {
     expect(modelSelect.value).toBe("google/gemini-2.5-flash-lite");
 
     // Switch to Appointments tab and back -> transcript must still be present
-    await user.click(screen.getByRole("button", { name: /Appointments/i }));
-    await user.click(screen.getByRole("button", { name: /Voice Console/i }));
+    await user.click(screen.getByRole("tab", { name: /Appointments/i }));
+    await user.click(screen.getByRole("tab", { name: /Voice Console/i }));
     expect(screen.getByText(/Welcome to Harborview Dental Clinic/i)).toBeInTheDocument();
   });
 
