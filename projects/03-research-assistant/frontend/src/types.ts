@@ -129,5 +129,35 @@ export function fmtNum(value: number | null | undefined, digits = 3, fallback = 
 }
 
 export function fmtPct(value: number | null | undefined, fallback = "n/a"): string {
-  return typeof value === "number" && Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : fallback;
+  return typeof value === "number" && Number.isFinite(value)
+    ? `${(value * 100).toFixed(1)}%`
+    : fallback;
+}
+
+export function formatShortDate(iso: string | null | undefined): string {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso.slice(0, 16);
+  return d.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export function formatTraceStatus(status: TraceStep["status"]): string {
+  if (status === "ok") return "Completed";
+  if (status === "skipped") return "Skipped";
+  if (status === "budget_cap") return "Budget cap";
+  return "Error";
+}
+
+export function isSafeHttpUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
 }

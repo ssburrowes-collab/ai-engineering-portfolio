@@ -8,7 +8,7 @@ vi.mock("../api");
 
 const mockHealth = {
   status: "ok",
-  openrouter_configured: false,
+  openrouter_configured: true,
   default_model: "openai/gpt-4o-mini",
   run_count: 1,
 };
@@ -16,7 +16,12 @@ const mockHealth = {
 const mockModels = {
   default_model: "openai/gpt-4o-mini",
   models: [
-    { id: "openai/gpt-4o-mini", label: "GPT-4o Mini", prompt_per_1m_usd: 0.15, completion_per_1m_usd: 0.6 },
+    {
+      id: "openai/gpt-4o-mini",
+      label: "GPT-4o Mini",
+      prompt_per_1m_usd: 0.15,
+      completion_per_1m_usd: 0.6,
+    },
   ],
 };
 
@@ -78,6 +83,7 @@ const mockRunRecord = {
 describe("Research Assistant App", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    window.history.replaceState(null, "", "/");
     vi.mocked(api.fetchHealth).mockResolvedValue(mockHealth);
     vi.mocked(api.fetchModels).mockResolvedValue(mockModels);
     vi.mocked(api.fetchResearchRuns).mockResolvedValue([
@@ -96,12 +102,12 @@ describe("Research Assistant App", () => {
     vi.mocked(api.fetchEvalRuns).mockResolvedValue([]);
   });
 
-  it("runs a research job, opens Source Inspector on [1] click, and handles undefined numbers safely", async () => {
+  it("runs a research job, highlights Source Inspector on [1] click, and renders subquestions and verified excerpts", async () => {
     vi.mocked(api.startResearch).mockResolvedValue(mockRunRecord);
     const user = userEvent.setup();
     render(<App />);
 
-    const input = await screen.findByPlaceholderText(/Enter a research topic/i);
+    const input = await screen.findByLabelText(/Research topic/i);
     await user.type(input, "Utility-scale LFP battery grid storage");
     await user.click(screen.getByRole("button", { name: /Run Research/i }));
 
@@ -111,6 +117,8 @@ describe("Research Assistant App", () => {
 
     expect(screen.getByText(/Source Inspector/i)).toBeInTheDocument();
     expect(screen.getByText(/Agent Trace/i)).toBeInTheDocument();
+    expect(screen.getByText(/Planned sub-questions/i)).toBeInTheDocument();
+    expect(screen.getByText(/Verified excerpt:/i)).toBeInTheDocument();
   });
 
   it("reopens a saved run from History", async () => {
@@ -118,14 +126,14 @@ describe("Research Assistant App", () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole("button", { name: /History/i }));
-    await screen.findByText(/Utility-scale LFP battery grid storage/i);
-    await user.click(screen.getByRole("button", { name: /Open/i }));
+    await user.click(screen.getByRole("tab", { name: /History/i }));
+    await screen.findAllByText(/Utility-scale LFP battery grid storage/i);
+    await user.click(screen.getByRole("button", { name: /Open run Utility-scale LFP/i }));
 
     await waitFor(() => expect(api.fetchResearchRun).toHaveBeenCalledWith("run_abc123"));
   });
 
-  it("shows Budget Cap Reached badge and preserves 0 for max_cost_usd in Eval Dashboard", async () => {
+  it("defaults Eval Dashboard to mock mode, shows Budget Cap Reached, preserves max_cost_usd=0, and renders per-case results", async () => {
     vi.mocked(api.fetchEvalRuns).mockResolvedValue([
       {
         run_id: "eval_1",
@@ -161,24 +169,36 @@ describe("Research Assistant App", () => {
         extra_metrics: {},
         created_at: "2026-12-02T00:01:00Z",
       },
-      results: [],
+      results: [
+        {
+          case_id: "topic_01",
+          passed: true,
+          score: 1.0,
+          field_scores: {},
+          latency_ms: 5,
+          cost_usd: 0.0,
+        },
+      ],
     });
 
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole("button", { name: /Eval Dashboard/i }));
+    await user.click(screen.getByRole("tab", { name: /Eval Dashboard/i }));
     await screen.findByText(/Budget Cap Reached/i);
+    expect(screen.getByRole("combobox", { name: /^Evaluation mode$/i })).toHaveValue("mock");
 
-    const budgetInput = screen.getByLabelText(/Max Cost/i);
+    const budgetInput = screen.getByRole("spinbutton", { name: /Max Cost/i });
     await user.clear(budgetInput);
     await user.type(budgetInput, "0");
     await user.click(screen.getByRole("button", { name: /Run Evaluation/i }));
 
     await waitFor(() =>
       expect(api.triggerEvalRun).toHaveBeenCalledWith(
-        expect.objectContaining({ max_cost_usd: 0 })
-      )
+        expect.objectContaining({ mode: "mock", max_cost_usd: 0 }),
+        expect.anything(),
+      ),
     );
+    expect(await screen.findByText("topic_01")).toBeInTheDocument();
   });
 });

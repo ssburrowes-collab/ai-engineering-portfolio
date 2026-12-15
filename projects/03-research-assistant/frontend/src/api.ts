@@ -36,17 +36,21 @@ export async function fetchModels(): Promise<ModelsResponse> {
   return jsonFetch<ModelsResponse>("/api/models");
 }
 
-export async function startResearch(payload: {
-  topic: string;
-  search_mode: SearchMode;
-  depth: ResearchDepth;
-  model?: string;
-  max_cost_usd?: number;
-}): Promise<ResearchRunRecord> {
+export async function startResearch(
+  payload: {
+    topic: string;
+    search_mode: SearchMode;
+    depth: ResearchDepth;
+    model?: string;
+    max_cost_usd?: number;
+  },
+  signal?: AbortSignal,
+): Promise<ResearchRunRecord> {
   return jsonFetch<ResearchRunRecord>("/api/research", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
+    signal,
   });
 }
 
@@ -59,10 +63,12 @@ export async function fetchResearchRun(runId: string): Promise<ResearchRunRecord
   return jsonFetch<ResearchRunRecord>(`/api/research/runs/${encodeURIComponent(runId)}`);
 }
 
-export async function deleteResearchRun(runId: string): Promise<{ deleted: boolean; run_id: string }> {
+export async function deleteResearchRun(
+  runId: string,
+): Promise<{ deleted: boolean; run_id: string }> {
   return jsonFetch<{ deleted: boolean; run_id: string }>(
     `/api/research/runs/${encodeURIComponent(runId)}`,
-    { method: "DELETE" }
+    { method: "DELETE" },
   );
 }
 
@@ -71,15 +77,19 @@ export async function fetchEvalRuns(): Promise<EvalRunSummary[]> {
   return data.runs;
 }
 
-export async function triggerEvalRun(payload: {
-  mode: "mock" | "live";
-  depth: ResearchDepth;
-  model?: string;
-  max_cost_usd?: number;
-}): Promise<EvalRunReport> {
+export async function triggerEvalRun(
+  payload: {
+    mode: "mock" | "live";
+    depth: ResearchDepth;
+    model?: string;
+    max_cost_usd?: number;
+  },
+  signal?: AbortSignal,
+): Promise<EvalRunReport> {
   return jsonFetch<EvalRunReport>("/api/evals/runs", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
+    signal,
   });
 }
