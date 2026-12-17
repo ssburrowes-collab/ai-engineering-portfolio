@@ -10,7 +10,12 @@ const mockModels = {
   default_model: "google/gemini-2.5-flash",
   embedding_model: "openai/text-embedding-3-small",
   models: [
-    { id: "google/gemini-2.5-flash", label: "Gemini 2.5 Flash", prompt_per_1m_usd: 0.3, completion_per_1m_usd: 2.5 },
+    {
+      id: "google/gemini-2.5-flash",
+      label: "Gemini 2.5 Flash",
+      prompt_per_1m_usd: 0.3,
+      completion_per_1m_usd: 2.5,
+    },
   ],
 };
 
@@ -41,6 +46,7 @@ const mockDocs = [
 describe("Document Assistant App", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    window.history.replaceState(null, "", "/");
     vi.mocked(api.fetchHealth).mockResolvedValue(mockHealth);
     vi.mocked(api.fetchModels).mockResolvedValue(mockModels);
     vi.mocked(api.fetchDocuments).mockResolvedValue(mockDocs);
@@ -48,22 +54,28 @@ describe("Document Assistant App", () => {
     vi.mocked(api.fetchEvalRuns).mockResolvedValue([]);
   });
 
-  it("loads demo corpus in Documents view and deletes a document", async () => {
+  it("loads demo corpus in Documents view and requires two-step confirmation before deleting", async () => {
     vi.mocked(api.loadDemoCorpus).mockResolvedValue({ loaded_count: 6, documents: mockDocs });
     vi.mocked(api.deleteDocument).mockResolvedValue({ deleted: true, id: "doc_1" });
     const user = userEvent.setup();
 
     render(<App />);
+    await user.click(screen.getByRole("button", { name: /^Documents$/i }));
     await screen.findByText("01_employee_handbook.md");
 
     await user.click(screen.getByRole("button", { name: /Load Demo Corpus/i }));
     await waitFor(() => expect(api.loadDemoCorpus).toHaveBeenCalledTimes(1));
 
-    await user.click(screen.getByRole("button", { name: /Delete/i }));
+    await user.click(screen.getByRole("button", { name: /Delete 01_employee_handbook\.md/i }));
+    expect(api.deleteDocument).not.toHaveBeenCalled();
+
+    await user.click(
+      screen.getByRole("button", { name: /Confirm delete 01_employee_handbook\.md/i })
+    );
     await waitFor(() => expect(api.deleteDocument).toHaveBeenCalledWith("doc_1"));
   });
 
-  it("submits a question in Ask view, opens Source Inspector on [1] chip click, and handles undefined numeric fields safely", async () => {
+  it("submits a question in Ask view, preserves state across tab switches, and opens Source Inspector on [1] chip click", async () => {
     vi.mocked(api.askQuestion).mockResolvedValue({
       conversation_id: "conv_1",
       message_id: "msg_1",
@@ -120,7 +132,7 @@ describe("Document Assistant App", () => {
     await user.click(screen.getByRole("button", { name: /Ask & Inspect/i }));
     const input = screen.getByPlaceholderText(/Ask a question/i);
     await user.type(input, "How many days of PTO?");
-    await user.click(screen.getByRole("button", { name: /Ask$/i }));
+    await user.click(screen.getByRole("button", { name: /^Ask$/i }));
 
     await screen.findAllByText(/Full-time employees accrue 20 days of PTO/i);
     const chip = screen.getByRole("button", { name: "[1]" });
@@ -128,9 +140,16 @@ describe("Document Assistant App", () => {
 
     expect(screen.getByText(/Source Inspector/i)).toBeInTheDocument();
     expect(screen.getAllByText(/01_employee_handbook.md/i).length).toBeGreaterThan(0);
+
+    // Switching tabs and returning must preserve the active Q&A thread
+    await user.click(screen.getByRole("button", { name: /^Documents$/i }));
+    await user.click(screen.getByRole("button", { name: /Ask & Inspect/i }));
+    expect(screen.getAllByText(/Full-time employees accrue 20 days of PTO/i).length).toBeGreaterThan(
+      0
+    );
   });
 
-  it("shows Budget Cap Reached badge and preserves 0 for max_cost_usd in Eval Dashboard", async () => {
+  it("shows Budget Cap Reached badge, preserves 0 for max_cost_usd, and expands eval case details", async () => {
     vi.mocked(api.fetchEvalRuns).mockResolvedValue([
       {
         run_id: "run_cap",
@@ -145,10 +164,44 @@ describe("Document Assistant App", () => {
         p95_latency_ms: 900,
         total_cost_usd: 0.25,
         aborted_by_budget: true,
-        extra_metrics: { mean_recall_at_k: 0.9, mean_mrr: 0.85, citation_validity_rate: 1.0, abstention_accuracy: 1.0 },
+        extra_metrics: {
+          mean_recall_at_k: 0.9,
+          mean_mrr: 0.85,
+          citation_validity_rate: 1.0,
+          abstention_accuracy: 1.0,
+        },
         created_at: "2026-12-02T00:00:00Z",
       },
     ]);
+    vi.mocked(api.fetchEvalRun).mockResolvedValue({
+      summary: {
+        run_id: "run_cap",
+        suite_name: "rag-golden-v1",
+        model: "google/gemini-2.5-flash [hybrid/paragraph]",
+        prompt_version: "rag_v1",
+        mode: "live",
+        case_count: 5,
+        passed_count: 4,
+        mean_score: 0.85,
+        p50_latency_ms: 420,
+        p95_latency_ms: 900,
+        total_cost_usd: 0.25,
+        aborted_by_budget: true,
+        extra_metrics: {},
+        created_at: "2026-12-02T00:00:00Z",
+      },
+      results: [
+        {
+          case_id: "case_01",
+          passed: false,
+          score: 0.4,
+          field_scores: { recall: 1.0, mrr: 0.5 },
+          latency_ms: 310,
+          cost_usd: 0.0002,
+          error: "Missing expected citation",
+        },
+      ],
+    });
     vi.mocked(api.triggerEvalRun).mockResolvedValue({
       summary: {
         run_id: "run_new",
@@ -175,6 +228,10 @@ describe("Document Assistant App", () => {
     await user.click(screen.getByRole("button", { name: /Eval Dashboard/i }));
     await screen.findByText(/Budget Cap Reached/i);
 
+    await user.click(screen.getByRole("button", { name: /Inspect cases for run run_cap/i }));
+    await screen.findByText("case_01");
+    expect(screen.getByText(/Missing expected citation/i)).toBeInTheDocument();
+
     const budgetInput = screen.getByLabelText(/Max Cost/i);
     await user.clear(budgetInput);
     await user.type(budgetInput, "0");
@@ -182,7 +239,8 @@ describe("Document Assistant App", () => {
 
     await waitFor(() =>
       expect(api.triggerEvalRun).toHaveBeenCalledWith(
-        expect.objectContaining({ max_cost_usd: 0 })
+        expect.objectContaining({ max_cost_usd: 0 }),
+        expect.anything()
       )
     );
   });

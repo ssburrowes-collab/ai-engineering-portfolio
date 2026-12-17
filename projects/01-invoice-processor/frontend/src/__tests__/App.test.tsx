@@ -132,6 +132,7 @@ function jsonResponse(data: unknown, status = 200): Response {
 describe("Invoice Processor App", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    window.history.replaceState(null, "", "/");
   });
 
   it("renders navigation tabs and uploads an invoice", async () => {
@@ -347,6 +348,7 @@ describe("Invoice Processor App", () => {
 
     const totalInput = await screen.findByLabelText(/^Total$/i);
     await userEvent.clear(totalInput);
+    await waitFor(() => expect(validateCall).toBe(1));
     await userEvent.type(totalInput, "240");
 
     // Second edit is resolved immediately with an error
@@ -521,5 +523,149 @@ describe("Invoice Processor App", () => {
 
     expect(await screen.findByText("Silverline Maintenance Co.")).toBeInTheDocument();
     expect(screen.getByText("None")).toBeInTheDocument();
+  });
+
+  it("shows API Offline with Retry and surfaces Review Queue errors when backend fails", async () => {
+    const fetchMock = vi.fn(async () => new Response("Internal Server Error", { status: 500 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+    expect(await screen.findByText("API Offline")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Retry API connection/i })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /Review Queue/i }));
+    expect(
+      await screen.findByText(/invoice API returned a server error/i)
+    ).toBeInTheDocument();
+  });
+
+  it("requires inline confirmation before Reject and supports Undo on line item delete", async () => {
+    let reviewActionPosted: string | null = null;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/health")) {
+        return jsonResponse({ status: "ok", openrouter_configured: true });
+      }
+      if (url.endsWith("/api/models")) {
+        return jsonResponse(mockModels);
+      }
+      if (url.endsWith("/api/invoices/inv-1/review") && init?.method === "POST") {
+        const body = JSON.parse(String(init.body));
+        reviewActionPosted = body.action;
+        return jsonResponse({ ...sampleInvoice, status: "rejected" });
+      }
+      if (url.endsWith("/api/invoices/inv-1/validate") && init?.method === "POST") {
+        return jsonResponse({
+          issues: sampleInvoice.issues,
+          confidences: sampleInvoice.confidences,
+          would_be_status: "needs_review",
+          has_errors: true,
+        });
+      }
+      if (url.endsWith("/api/invoices/inv-1")) {
+        return jsonResponse(sampleInvoice);
+      }
+      if (url.startsWith("/api/invoices")) {
+        return jsonResponse({
+          items: [
+            {
+              id: sampleInvoice.id,
+              filename: sampleInvoice.filename,
+              mime_type: sampleInvoice.mime_type,
+              page_count: 1,
+              status: "needs_review",
+              vendor_name: "Silverline Maintenance Co.",
+              invoice_number: "SMC-1904",
+              total: 290,
+              currency: "USD",
+              issue_count: 1,
+              error_count: 1,
+              model: "google/gemini-2.5-flash",
+              cost_usd: 0.00072,
+              created_at: sampleInvoice.created_at,
+              updated_at: sampleInvoice.updated_at,
+            },
+          ],
+          counts: { needs_review: 1, auto_approved: 0, approved: 0, rejected: 0, all: 1 },
+        });
+      }
+      return jsonResponse({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: /Review Queue/i }));
+    await userEvent.click(await screen.findByRole("button", { name: "SMC-1904" }));
+
+    // Delete line item and undo
+    await userEvent.click(await screen.findByRole("button", { name: /Remove line 1/i }));
+    expect(await screen.findByText(/Removed line item/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Undo/i }));
+    expect(screen.getByDisplayValue("HVAC Filter")).toBeInTheDocument();
+
+    // First click on Reject opens inline confirmation without submitting
+    await userEvent.click(screen.getByRole("button", { name: /^Reject$/i }));
+    expect(reviewActionPosted).toBeNull();
+    expect(screen.getByText(/Confirm rejection of this invoice/i)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /Confirm Reject/i }));
+    await waitFor(() => expect(reviewActionPosted).toBe("rejected"));
+  });
+
+  it("renders Eval per-case results and aggregate comparison deltas", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/health")) {
+        return jsonResponse({ status: "ok", openrouter_configured: true });
+      }
+      if (url.endsWith("/api/models")) {
+        return jsonResponse(mockModels);
+      }
+      if (url.endsWith("/api/evals/runs")) {
+        return jsonResponse(sampleRuns);
+      }
+      if (url.endsWith("/api/evals/runs/run-flash")) {
+        return jsonResponse({
+          summary: sampleRuns[0],
+          results: [
+            {
+              case_id: "inv_01_services",
+              passed: true,
+              score: 1.0,
+              field_scores: {},
+              predicted: {},
+              expected: {},
+              latency_ms: 410,
+              prompt_tokens: 800,
+              completion_tokens: 150,
+              cost_usd: 0.0005,
+              error: null,
+              tags: ["services"],
+            },
+          ],
+        });
+      }
+      if (url.includes("/api/evals/compare")) {
+        return jsonResponse({
+          baseline: sampleRuns[1],
+          candidate: sampleRuns[0],
+          score_delta: 0.053,
+          latency_p50_delta_ms: -120,
+          cost_delta_usd: 0.0084,
+          case_diffs: [],
+          markdown_report: "## Comparison",
+        });
+      }
+      return jsonResponse({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: /Eval Dashboard/i }));
+
+    expect(await screen.findByText(/Per-Case Results/i)).toBeInTheDocument();
+    expect(await screen.findByText("inv_01_services")).toBeInTheDocument();
+    expect(await screen.findByText("+5.3%")).toBeInTheDocument();
+    expect(screen.getByText("-120 ms")).toBeInTheDocument();
   });
 });

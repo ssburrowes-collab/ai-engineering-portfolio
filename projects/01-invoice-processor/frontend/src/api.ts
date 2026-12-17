@@ -10,20 +10,38 @@ import type {
 } from "./types";
 
 async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const resp = await fetch(url, init);
+  let resp: Response;
+  try {
+    resp = await fetch(url, init);
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw err;
+    }
+    throw new Error(
+      "Could not reach the invoice API. Check that the backend server is running on port 8000."
+    );
+  }
   if (!resp.ok) {
-    let message = `Request failed (${resp.status})`;
+    let detailMessage: string | null = null;
     try {
       const errBody = await resp.json();
       if (typeof errBody?.detail === "string") {
-        message = errBody.detail;
+        detailMessage = errBody.detail;
       } else if (typeof errBody?.detail?.message === "string") {
-        message = errBody.detail.message;
+        detailMessage = errBody.detail.message;
       }
     } catch {
       // keep fallback message
     }
-    throw new Error(message);
+    if (detailMessage) {
+      throw new Error(detailMessage);
+    }
+    if (resp.status >= 500) {
+      throw new Error(
+        `The invoice API returned a server error (${resp.status}). Check that the backend is running on port 8000 and retry.`
+      );
+    }
+    throw new Error(`Request could not be completed (${resp.status}).`);
   }
   return resp.json() as Promise<T>;
 }

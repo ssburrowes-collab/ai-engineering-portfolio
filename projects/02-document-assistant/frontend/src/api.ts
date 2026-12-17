@@ -75,17 +75,21 @@ export async function fetchDocumentChunks(
   );
 }
 
-export async function askQuestion(payload: {
-  question: string;
-  retrieval_mode: RetrievalMode;
-  top_k: number;
-  model?: string;
-  conversation_id?: string;
-}): Promise<AskResponse> {
+export async function askQuestion(
+  payload: {
+    question: string;
+    retrieval_mode: RetrievalMode;
+    top_k: number;
+    model?: string;
+    conversation_id?: string;
+  },
+  signal?: AbortSignal
+): Promise<AskResponse> {
   return jsonFetch<AskResponse>("/api/ask", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
+    signal,
   });
 }
 
@@ -107,16 +111,24 @@ export async function fetchEvalRuns(): Promise<EvalRunSummary[]> {
   return data.runs;
 }
 
-export async function triggerEvalRun(payload: {
-  mode: "mock" | "live";
-  retrieval_mode: RetrievalMode;
-  chunk_strategy: ChunkStrategy;
-  model?: string;
-  max_cost_usd?: number;
-}): Promise<EvalRunReport> {
+export async function fetchEvalRun(runId: string): Promise<EvalRunReport> {
+  return jsonFetch<EvalRunReport>(`/api/evals/runs/${encodeURIComponent(runId)}`);
+}
+
+export async function triggerEvalRun(
+  payload: {
+    mode: "mock" | "live";
+    retrieval_mode: RetrievalMode;
+    chunk_strategy: ChunkStrategy;
+    model?: string;
+    max_cost_usd?: number;
+  },
+  signal?: AbortSignal
+): Promise<EvalRunReport> {
   return jsonFetch<EvalRunReport>("/api/evals/runs", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
+    signal,
   });
 }

@@ -23,10 +23,15 @@ export class ErrorBoundary extends React.Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div className="error-banner" role="alert">
-          <h3>Something went wrong</h3>
-          <p>{this.state.message}</p>
+          <div>
+            <h2 className="section-heading" style={{ margin: "0 0 4px", fontSize: 17 }}>
+              Something went wrong
+            </h2>
+            <p style={{ margin: 0 }}>{this.state.message}</p>
+          </div>
           <button
             type="button"
+            className="btn btn-sm"
             onClick={() => this.setState({ hasError: false, message: "" })}
           >
             Dismiss
