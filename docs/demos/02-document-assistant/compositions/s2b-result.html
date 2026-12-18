@@ -1,0 +1,65 @@
+<template>
+  <style>
+    .stage-s2b {
+      position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden;
+      background: radial-gradient(circle at 80% 85%, rgba(15, 118, 110, 0.18), #0B0D12 58%);
+      color: #F8FAFC; font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+      padding: 50px 110px 56px 110px;
+    }
+    .r-top { width: 1700px; display: flex; justify-content: space-between; align-items: center; }
+    .r-title { font-size: 36px; font-weight: 600; color: #FFFFFF; letter-spacing: -0.02em; }
+    .r-badge {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-size: 26px; font-weight: 600; color: #86EFAC;
+      padding: 8px 22px; border-radius: 999px;
+      background: rgba(22, 163, 74, 0.16); border: 1px solid rgba(74, 222, 128, 0.45);
+    }
+    .r-dot { width: 10px; height: 10px; border-radius: 50%; background: #4ADE80; }
+    .r-frame {
+      width: 1700px; height: 780px; border-radius: 20px; overflow: hidden;
+      background: #FFFFFF; border: 2px solid #0F766E;
+      box-shadow: 0 36px 90px rgba(0,0,0,0.6);
+      display: flex; flex-direction: column;
+    }
+    .r-chrome {
+      height: 44px; background: #161B26; display: flex; align-items: center; gap: 10px; padding: 0 22px; flex-shrink: 0;
+    }
+    .r-dot-w { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,0.24); }
+    .r-url { margin-left: 14px; font-size: 18px; color: #CBD5E1; font-family: ui-monospace, Consolas, monospace; }
+    .r-view { position: relative; flex: 1; overflow: hidden; background: #F8FAFC; }
+    .r-img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+    .r-caption {
+      width: 1700px; padding: 16px 26px; border-radius: 14px;
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);
+      font-size: 28px; font-weight: 500; color: #F1F5F9; text-align: center;
+    }
+  </style>
+  <div id="root" data-composition-id="s2b-result" data-width="1920" data-height="1080" data-fps="30" data-duration="11.84">
+    <div class="stage-s2b">
+      <div id="r-top" class="r-top">
+        <div class="r-title">Hybrid RAG Document Assistant  ·  Sample Result</div>
+        <div class="r-badge"><span class="r-dot"></span><span>LIVE VERIFIED OUTPUT</span></div>
+      </div>
+      <div id="r-frame" class="r-frame">
+        <div class="r-chrome">
+          <span class="r-dot-w"></span><span class="r-dot-w"></span><span class="r-dot-w"></span>
+          <span class="r-url" data-layout-ignore>127.0.0.1 / 02-document-assistant / result</span>
+        </div>
+        <div class="r-view">
+          <img id="r-img" class="r-img" src="assets/result.png" alt="Hybrid RAG Document Assistant Sample Result" />
+        </div>
+      </div>
+      <div id="r-cap" class="r-caption">Sample Output · Grounded answer with inline [1] [3] [4] citations & RRF Source Inspector</div>
+    </div>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.from("#r-top", { opacity: 0, y: -16, duration: 0.4, ease: "power2.out" }, 0.05)
+      .from("#r-frame", { opacity: 0, y: 26, scale: 0.97, duration: 0.6, ease: "power3.out" }, 0.15)
+      .from("#r-cap", { opacity: 0, y: 18, duration: 0.45, ease: "power2.out" }, 0.5)
+      .to("#r-img", { scale: 1.09, y: -28, duration: 11.04, ease: "power1.inOut" }, 0.7);
+    window.__timelines["s2b-result"] = tl;
+  </script>
+</template>

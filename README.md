@@ -27,11 +27,11 @@ Short 1080p narrated walkthroughs built with HyperFrames showing each live appli
 
 | Build | Demo video | Duration |
 | --- | --- | --- |
-| Build 1: AI Invoice Processor | [01-invoice-processor.mp4](docs/demos/renders/01-invoice-processor.mp4) | 39s |
-| Build 2: Hybrid RAG Document Assistant | [02-document-assistant.mp4](docs/demos/renders/02-document-assistant.mp4) | 42s |
-| Build 3: State-Machine Research Assistant | [03-research-assistant.mp4](docs/demos/renders/03-research-assistant.mp4) | 35s |
-| Build 4: AI Voice Receptionist | [04-voice-receptionist.mp4](docs/demos/renders/04-voice-receptionist.mp4) | 38s |
-| Build 5: LLM Evaluation & Regression Gate Platform | [05-eval-platform.mp4](docs/demos/renders/05-eval-platform.mp4) | 38s |
+| Build 1: AI Invoice Processor | [01-invoice-processor.mp4](docs/demos/renders/01-invoice-processor.mp4) | 50s |
+| Build 2: Hybrid RAG Document Assistant | [02-document-assistant.mp4](docs/demos/renders/02-document-assistant.mp4) | 54s |
+| Build 3: State-Machine Research Assistant | [03-research-assistant.mp4](docs/demos/renders/03-research-assistant.mp4) | 47s |
+| Build 4: AI Voice Receptionist | [04-voice-receptionist.mp4](docs/demos/renders/04-voice-receptionist.mp4) | 50s |
+| Build 5: LLM Evaluation & Regression Gate Platform | [05-eval-platform.mp4](docs/demos/renders/05-eval-platform.mp4) | 49s |
 
 ## Quick start (Project 1)
 

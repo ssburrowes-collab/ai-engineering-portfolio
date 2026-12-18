@@ -11,22 +11,24 @@
   </style>
 </head>
 <body>
-  <div id="root" data-composition-id="main" data-width="1920" data-height="1080" data-fps="30" data-duration="39.24">
+  <div id="root" data-composition-id="main" data-width="1920" data-height="1080" data-fps="30" data-duration="49.85">
     <div id="scene-hook" class="clip scene-host" data-start="0.0" data-duration="9.62" data-track-index="0" data-track-kind="graphics" data-composition-id="s1-hook" data-composition-src="compositions/s1-hook.html"></div>
-    <div id="scene-product" class="clip scene-host" data-start="9.62" data-duration="12.41" data-track-index="0" data-track-kind="graphics" data-composition-id="s2-product" data-composition-src="compositions/s2-product.html"></div>
-    <div id="scene-benchmarks" class="clip scene-host" data-start="22.03" data-duration="12.27" data-track-index="0" data-track-kind="graphics" data-composition-id="s3-benchmarks" data-composition-src="compositions/s3-benchmarks.html"></div>
-    <div id="scene-outro" class="clip scene-host" data-start="34.3" data-duration="4.94" data-track-index="0" data-track-kind="graphics" data-composition-id="s4-outro" data-composition-src="compositions/s4-outro.html"></div>
+    <div id="scene-product" class="clip scene-host" data-start="9.62" data-duration="12.31" data-track-index="0" data-track-kind="graphics" data-composition-id="s2-product" data-composition-src="compositions/s2-product.html"></div>
+    <div id="scene-result" class="clip scene-host" data-start="21.93" data-duration="10.71" data-track-index="0" data-track-kind="graphics" data-composition-id="s2b-result" data-composition-src="compositions/s2b-result.html"></div>
+    <div id="scene-benchmarks" class="clip scene-host" data-start="32.64" data-duration="12.27" data-track-index="0" data-track-kind="graphics" data-composition-id="s3-benchmarks" data-composition-src="compositions/s3-benchmarks.html"></div>
+    <div id="scene-outro" class="clip scene-host" data-start="44.91" data-duration="4.94" data-track-index="0" data-track-kind="graphics" data-composition-id="s4-outro" data-composition-src="compositions/s4-outro.html"></div>
 
     <audio id="voice-s1" class="clip" src="assets/voice/s1.mp3" data-start="0.15" data-duration="9.02" data-track-index="1"></audio>
     <audio id="voice-s2" class="clip" src="assets/voice/s2.mp3" data-start="9.77" data-duration="11.71" data-track-index="1"></audio>
-    <audio id="voice-s3" class="clip" src="assets/voice/s3.mp3" data-start="22.18" data-duration="11.57" data-track-index="1"></audio>
-    <audio id="voice-s4" class="clip" src="assets/voice/s4.mp3" data-start="34.45" data-duration="3.74" data-track-index="1"></audio>
+    <audio id="voice-s2b" class="clip" src="assets/voice/s2b.mp3" data-start="22.08" data-duration="9.91" data-track-index="1"></audio>
+    <audio id="voice-s3" class="clip" src="assets/voice/s3.mp3" data-start="32.79" data-duration="11.57" data-track-index="1"></audio>
+    <audio id="voice-s4" class="clip" src="assets/voice/s4.mp3" data-start="45.06" data-duration="3.74" data-track-index="1"></audio>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
   <script>
     window.__timelines = window.__timelines || {};
     const tl = gsap.timeline({ paused: true });
-    tl.to({}, { duration: 39.24 });
+    tl.to({}, { duration: 49.85 });
     window.__timelines["main"] = tl;
   </script>
 </body>
