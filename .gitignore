@@ -39,3 +39,6 @@ Thumbs.db
 # Local agent tooling artifacts
 .impeccable/
 .superpowers/
+
+# HyperFrames build cache
+.hyperframes/

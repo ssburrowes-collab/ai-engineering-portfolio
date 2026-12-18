@@ -1,0 +1,34 @@
+<template>
+  <style>
+    .stage-s4 {
+      position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, rgba(13, 148, 136, 0.18), #0B0D12 60%);
+      color: #FFFFFF; font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 30px; text-align: center; padding: 120px;
+    }
+    .name { font-size: 82px; font-weight: 700; letter-spacing: -0.03em; color: #FFFFFF; }
+    .role { font-size: 36px; color: #94A3B8; }
+    .cta {
+      margin-top: 16px; padding: 20px 42px; border-radius: 999px; width: fit-content;
+      background: #0D9488; color: #FFFFFF;
+      font-size: 30px; font-weight: 600; font-family: ui-monospace, Consolas, monospace;
+    }
+  </style>
+  <div id="root" data-composition-id="s4-outro" data-width="1920" data-height="1080" data-fps="30" data-duration="5.26">
+    <div class="stage-s4">
+      <div id="s4-name" class="name">Shemar Burrowes</div>
+      <div id="s4-role" class="role">AI Engineering  ·  Data Science  ·  Enterprise Automation</div>
+      <div id="s4-cta" class="cta">github.com/ssburrowes-collab/ai-engineering-portfolio</div>
+    </div>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.from("#s4-name", { opacity: 0, y: 24, duration: 0.5, ease: "power3.out" }, 0.1)
+      .from("#s4-role", { opacity: 0, y: 20, duration: 0.45, ease: "power3.out" }, 0.3)
+      .from("#s4-cta", { opacity: 0, scale: 0.94, duration: 0.45, ease: "power3.out" }, 0.5)
+      .to({}, { duration: 4.26 });
+    window.__timelines["s4-outro"] = tl;
+  </script>
+</template>

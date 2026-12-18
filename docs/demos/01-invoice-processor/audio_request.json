@@ -1,0 +1,25 @@
+{
+  "provider": "heygen",
+  "lines": [
+    {
+      "id": "s1",
+      "text": "Manual invoice entry breaks on tax math and line-item totals. Build One is a full-stack AI Invoice Processor with deterministic verification."
+    },
+    {
+      "id": "s2",
+      "text": "Upload a PDF or image and Gemini 2.5 Flash extracts structured fields, while Python checks every subtotal, tax rate, and date before routing exceptions to human review."
+    },
+    {
+      "id": "s3",
+      "text": "On a seventeen-invoice golden suite, it scores 0.9954 mean accuracy with 100 percent routing precision at one and a half cents per run."
+    },
+    {
+      "id": "s4",
+      "text": "Explore the full code and automated tests on GitHub."
+    }
+  ],
+  "bgm": {
+    "mode": "retrieve",
+    "query": "minimal modern tech corporate ambient instrumental"
+  }
+}

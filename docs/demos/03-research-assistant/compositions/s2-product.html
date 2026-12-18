@@ -1,0 +1,72 @@
+<template>
+  <style>
+    .stage-s2 {
+      position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden;
+      background: #0F1219; color: #F8FAFC;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+      padding: 52px 110px 58px 110px;
+    }
+    .top-row { width: 1700px; display: flex; justify-content: space-between; align-items: center; }
+    .top-title { font-size: 36px; font-weight: 600; color: #FFFFFF; letter-spacing: -0.02em; }
+    .top-pill {
+      font-size: 28px; font-weight: 600; color: #E2E8F0;
+      padding: 8px 22px; border-radius: 999px;
+      background: rgba(79, 70, 229, 0.18); border: 1px solid #4F46E5;
+    }
+    .browser {
+      width: 1700px; height: 760px; border-radius: 20px; overflow: hidden;
+      background: #FFFFFF; border: 1px solid rgba(255,255,255,0.16);
+      box-shadow: 0 32px 80px rgba(0,0,0,0.55);
+      display: flex; flex-direction: column;
+    }
+    .chrome {
+      height: 46px; background: #1E2430; display: flex; align-items: center; gap: 10px; padding: 0 22px; flex-shrink: 0;
+    }
+    .c-dot { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,0.24); }
+    .c-url { margin-left: 14px; font-size: 18px; color: #94A3B8; font-family: ui-monospace, Consolas, monospace; }
+    .viewport { position: relative; flex: 1; overflow: hidden; background: #F8FAFC; }
+    .screen { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+    .pipeline { width: 1700px; display: flex; gap: 18px; align-items: center; justify-content: space-between; }
+    .step {
+      flex: 1; display: flex; align-items: center; gap: 12px;
+      padding: 15px 18px; border-radius: 14px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+      font-size: 24px; font-weight: 500; color: #F1F5F9; white-space: nowrap;
+    }
+    .step-num {
+      font-size: 22px; font-weight: 700; color: #FFFFFF; background: #4F46E5;
+      padding: 4px 10px; border-radius: 8px; font-variant-numeric: tabular-nums; flex-shrink: 0;
+    }
+  </style>
+  <div id="root" data-composition-id="s2-product" data-width="1920" data-height="1080" data-fps="30" data-duration="12.22">
+    <div class="stage-s2">
+      <div id="s2-top" class="top-row">
+        <div class="top-title">State-Machine Research Assistant  ·  Live Application</div>
+        <div class="top-pill">BUILD 03 / 05</div>
+      </div>
+      <div id="s2-browser" class="browser">
+        <div class="chrome">
+          <span class="c-dot"></span><span class="c-dot"></span><span class="c-dot"></span>
+          <span class="c-url" data-layout-ignore>127.0.0.1 / 03-research-assistant</span>
+        </div>
+        <div class="viewport">
+          <img id="s2-img" class="screen" src="assets/screen.png" alt="State-Machine Research Assistant UI" />
+        </div>
+      </div>
+      <div class="pipeline"><div class="step" id="step-0"><span class="step-num">01</span><span>Plan</span></div><div class="step" id="step-1"><span class="step-num">02</span><span>Search</span></div><div class="step" id="step-2"><span class="step-num">03</span><span>SSRF-Safe Fetch</span></div><div class="step" id="step-3"><span class="step-num">04</span><span>Synthesize & Verify</span></div></div>
+    </div>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.from("#s2-top", { opacity: 0, y: -16, duration: 0.45, ease: "power2.out" }, 0.05)
+      .from("#s2-browser", { opacity: 0, y: 30, scale: 0.96, duration: 0.65, ease: "power3.out" }, 0.15)
+      .to("#s2-img", { scale: 1.07, y: -18, duration: 11.42, ease: "power1.inOut" }, 0.7)
+      .from("#step-0", { opacity: 0, y: 18, duration: 0.4, ease: "power2.out" }, 0.9)
+      .from("#step-1", { opacity: 0, y: 18, duration: 0.4, ease: "power2.out" }, 1.4)
+      .from("#step-2", { opacity: 0, y: 18, duration: 0.4, ease: "power2.out" }, 1.9)
+      .from("#step-3", { opacity: 0, y: 18, duration: 0.4, ease: "power2.out" }, 2.4);
+    window.__timelines["s2-product"] = tl;
+  </script>
+</template>

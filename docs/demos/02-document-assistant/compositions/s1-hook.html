@@ -1,0 +1,41 @@
+<template>
+  <style>
+    .stage-s1 {
+      position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden;
+      background: radial-gradient(circle at 80% 20%, rgba(15, 118, 110, 0.18), #0B0D12 58%);
+      color: #F8FAFC; font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex; align-items: center; justify-content: flex-start; padding: 120px 180px;
+    }
+    .wrap { max-width: 1480px; display: flex; flex-direction: column; gap: 36px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 14px; width: fit-content;
+      padding: 14px 26px; border-radius: 999px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16);
+      font-size: 28px; font-weight: 600; letter-spacing: 0.06em; color: #CBD5E1;
+    }
+    .dot { width: 14px; height: 14px; border-radius: 50%; background: #0F766E; }
+    .s1-h1 { font-size: 98px; font-weight: 700; line-height: 1.06; letter-spacing: -0.03em; color: #FFFFFF; }
+    .s1-p { font-size: 40px; line-height: 1.42; color: #94A3B8; max-width: 1240px; }
+    .bar { width: 160px; height: 6px; border-radius: 999px; background: #0F766E; }
+  </style>
+  <div id="root" data-composition-id="s1-hook" data-width="1920" data-height="1080" data-fps="30" data-duration="9.84">
+    <div class="stage-s1">
+      <div class="wrap">
+        <div id="s1-badge" class="badge"><span class="dot"></span><span>BUILD 02 / 05  ·  AI ENGINEERING PORTFOLIO</span></div>
+        <h1 id="s1-title" class="s1-h1">Hybrid RAG Document Assistant</h1>
+        <div id="s1-bar" class="bar"></div>
+        <p id="s1-sub" class="s1-p">BM25 + vector retrieval with Reciprocal Rank Fusion and strict citation checks.</p>
+      </div>
+    </div>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.from("#s1-badge", { opacity: 0, y: 24, duration: 0.5, ease: "power3.out" }, 0.1)
+      .from("#s1-title", { opacity: 0, y: 36, duration: 0.65, ease: "power3.out" }, 0.25)
+      .from("#s1-bar", { scaleX: 0, transformOrigin: "left center", duration: 0.55, ease: "power3.out" }, 0.5)
+      .from("#s1-sub", { opacity: 0, y: 28, duration: 0.6, ease: "power3.out" }, 0.65)
+      .to({}, { duration: 8.54 });
+    window.__timelines["s1-hook"] = tl;
+  </script>
+</template>

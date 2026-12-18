@@ -21,6 +21,18 @@ Full-stack AI applications backed by a shared evaluation harness, deterministic 
 | [04-voice-receptionist](projects/04-voice-receptionist/README.md) | Python, FastAPI, SQLite, OpenRouter, Web Speech API, React, TypeScript | Complete | `receptionist-golden-v1` (12 scenarios): `openai/gpt-4o-mini` 12/12 passed (100.0%, 0.983 mean score, 2572 ms, $0.0037) vs `google/gemini-2.5-flash-lite` 7/12 (0.588, 1166 ms, $0.0016) |
 | [05-eval-platform](projects/05-eval-platform/README.md) | Python, FastAPI, SQLite, OpenRouter, React, TypeScript | Complete | `prompt-ab-golden-v1` (10 cases, `openai/gpt-4o-mini`): `v2_structured` 10/10 passed (100.0%, 1.000 mean score, 1260 ms, $0.0006) vs `v1_naive` 0/10 (0.170, 1974 ms, $0.0004); regression gate PASS |
 
+## Narrated video demos
+
+Short 1080p narrated walkthroughs built with HyperFrames showing each live application, pipeline architecture, and measured evaluation benchmarks:
+
+| Build | Demo video | Duration |
+| --- | --- | --- |
+| Build 1: AI Invoice Processor | [01-invoice-processor.mp4](docs/demos/renders/01-invoice-processor.mp4) | 39s |
+| Build 2: Hybrid RAG Document Assistant | [02-document-assistant.mp4](docs/demos/renders/02-document-assistant.mp4) | 42s |
+| Build 3: State-Machine Research Assistant | [03-research-assistant.mp4](docs/demos/renders/03-research-assistant.mp4) | 35s |
+| Build 4: AI Voice Receptionist | [04-voice-receptionist.mp4](docs/demos/renders/04-voice-receptionist.mp4) | 38s |
+| Build 5: LLM Evaluation & Regression Gate Platform | [05-eval-platform.mp4](docs/demos/renders/05-eval-platform.mp4) | 38s |
+
 ## Quick start (Project 1)
 
 1. Copy `.env.example` to `.env` and set `OPENROUTER_API_KEY`.
